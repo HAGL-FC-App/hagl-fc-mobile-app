@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "HAGL Fan Club",
+    "slug": "hagl-fan-club",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#0F2557"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.haglfc.fanclub"
+    },
+    "android": {
+      "package": "com.haglfc.fanclub",
+      "adaptiveIcon": {
+        "backgroundColor": "#F59E0B"
+      }
+    },
+    "plugins": [
+      "expo-font"
+    ]
+  }
+}
