@@ -1,13 +1,13 @@
-# HAGL Fan Club ñ Mobile App (Frontend)
+# HAGL Fan Club ‚Äì Mobile App (Frontend)
 
-?ng d?ng di d?ng d‡nh cho ngu?i h‚m m? CLB Ho‡ng Anh Gia Lai (mÙn **CO3043 ñ Mobile Application Development**), x‚y d?ng b?ng **React Native + Expo + TypeScript**.
+?ng d?ng di d?ng d√†nh cho ngu?i h√¢m m? CLB Ho√†ng Anh Gia Lai (m√¥n **CO3043 ‚Äì Mobile Application Development**), x√¢y d?ng b?ng **React Native + Expo + TypeScript**.
 
 ## Ph?m vi tri?n khai
-- Ch? bao g?m **User Mobile App** (tham chi?u chi?u r?ng `390px`), b·m s·t t‡i li?u d?c t? ch?c nang v‡ Design System **Pleiku Athletic Pulse**.
-- T?ng `src/services/` du?c thi?t k? theo chu?n **API Contract** d? tÌch h?p tr?c ti?p v?i Backend REST API khi s?n s‡ng (chuy?n `EXPO_PUBLIC_USE_MOCK=false` trong `.env`).
+- Ch? bao g?m **User Mobile App** (tham chi?u chi?u r?ng `390px`), b√°m s√°t t√†i li?u d?c t? ch?c nang v√† Design System **Pleiku Athletic Pulse**.
+- T?ng `src/services/` du?c thi?t k? theo chu?n **API Contract** d? t√≠ch h?p tr?c ti?p v?i Backend REST API khi s?n s√†ng (chuy?n `EXPO_PUBLIC_USE_MOCK=false` trong `.env`).
 
-## C‡i d?t & Ch?y th?
+## C√†i d?t & Ch?y th?
 ```bash
 npm install
-npx expo start
+npx expo start -c --tunnel
 ```
