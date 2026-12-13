@@ -1,12 +1,12 @@
-# HAGL Fan Club – Mobile App (Frontend)
+# HAGL Fan Club � Mobile App (Frontend)
 
-Ứng dụng di động dành cho người hâm mộ CLB Hoàng Anh Gia Lai (môn **CO3043 – Mobile Application Development**), xây dựng bằng **React Native + Expo + TypeScript**.
+?ng d?ng di d?ng d�nh cho ngu?i h�m m? CLB Ho�ng Anh Gia Lai (m�n **CO3043 � Mobile Application Development**), x�y d?ng b?ng **React Native + Expo + TypeScript**.
 
-## Phạm vi triển khai
-- Chỉ bao gồm **User Mobile App** (tham chiếu chiều rộng `390px`), bám sát tài liệu đặc tả chức năng và Design System **Pleiku Athletic Pulse**.
-- Tầng `src/services/` được thiết kế theo chuẩn **API Contract** để tích hợp trực tiếp với Backend REST API khi sẵn sàng (chuyển `EXPO_PUBLIC_USE_MOCK=false` trong `.env`).
+## Ph?m vi tri?n khai
+- Ch? bao g?m **User Mobile App** (tham chi?u chi?u r?ng `390px`), b�m s�t t�i li?u d?c t? ch?c nang v� Design System **Pleiku Athletic Pulse**.
+- T?ng `src/services/` du?c thi?t k? theo chu?n **API Contract** d? t�ch h?p tr?c ti?p v?i Backend REST API khi s?n s�ng (chuy?n `EXPO_PUBLIC_USE_MOCK=false` trong `.env`).
 
-## Cài đặt & Chạy thử
+## C�i d?t & Ch?y th?
 ```bash
 npm install
 npx expo start
