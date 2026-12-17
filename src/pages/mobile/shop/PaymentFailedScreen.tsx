@@ -12,7 +12,11 @@ export const PaymentFailedScreen: React.FC<{ route: any; navigation: any }> = ({
   route,
   navigation,
 }) => {
-  const { amount = 0, reason = 'Giao dịch không thành công' } = route.params || {};
+  const {
+    amount = 0,
+    reason = 'Giao dịch không thành công',
+    transactionId,
+  } = route.params || {};
 
   return (
     <MobileStackLayout title="Kết Quả Thanh Toán" onBack={() => navigation.goBack()}>
@@ -22,6 +26,11 @@ export const PaymentFailedScreen: React.FC<{ route: any; navigation: any }> = ({
           Thanh toán thất bại!
         </Text>
         <Text style={[TYPOGRAPHY.body, styles.desc]}>{reason}</Text>
+        {transactionId ? (
+          <Text style={[TYPOGRAPHY.caption, styles.transactionId]}>
+            Mã giao dịch: {transactionId}
+          </Text>
+        ) : null}
 
         <View style={styles.card}>
           <Text style={TYPOGRAPHY.caption}>Số tiền giao dịch</Text>
@@ -46,6 +55,7 @@ export const PaymentFailedScreen: React.FC<{ route: any; navigation: any }> = ({
 const styles = StyleSheet.create({
   container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.lg },
   desc: { color: COLORS.textSecondary, textAlign: 'center', marginTop: 8, marginBottom: 20 },
+  transactionId: { marginTop: -12, marginBottom: 16 },
   card: {
     width: '100%',
     backgroundColor: COLORS.surface,

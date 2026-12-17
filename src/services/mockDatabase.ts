@@ -58,37 +58,9 @@ export const MOCK_MATCHES: Match[] = [
     venue: 'SVĐ Pleiku, Gia Lai',
     referee: 'Ngô Duy Lân',
     status: 'UPCOMING',
-    recentForm: {
-      home: ['W', 'D', 'W', 'L', 'W'],
-      away: ['W', 'W', 'D', 'W', 'L'],
-    },
-    headToHead: {
-      homeWins: 2,
-      draws: 1,
-      awayWins: 2,
-    },
     events: [],
-    lineup: {
-      formation: '4-3-3',
-      startingXI: [
-        { number: 25, name: 'Trung Kiên', role: 'GK' },
-        { number: 2, name: 'Văn Sơn', role: 'RB' },
-        { number: 33, name: 'Jairo Filho', role: 'CB' },
-        { number: 3, name: 'Lý Đức', role: 'CB' },
-        { number: 66, name: 'Du Học', role: 'LB' },
-        { number: 10, name: 'Minh Vương', role: 'CM' },
-        { number: 8, name: 'Ngọc Quang', role: 'CM' },
-        { number: 24, name: 'Thanh Sơn', role: 'CM' },
-        { number: 11, name: 'Brandão', role: 'LW' },
-        { number: 19, name: 'Quốc Việt', role: 'ST' },
-        { number: 9, name: 'Đình Lâm', role: 'RW' },
-      ],
-      substitutes: [
-        { number: 1, name: 'Văn Lợi', role: 'GK' },
-        { number: 86, name: 'Quang Nho', role: 'DF' },
-      ],
-    },
-    sourceRef: 'Nguồn: VPF',
+    isSimulation: true,
+    sourceRef: 'Dữ liệu mô phỏng',
   },
   {
     id: 'm-13',
@@ -99,6 +71,7 @@ export const MOCK_MATCHES: Match[] = [
     date: '2026-12-08T17:00:00+07:00',
     venue: 'SVĐ Pleiku, Gia Lai',
     status: 'FINISHED',
+    isSimulation: true,
     homeScore: 2,
     awayScore: 1,
     lastUpdatedAt: '2026-12-08T19:00:00+07:00',
@@ -139,7 +112,7 @@ export const MOCK_MATCHES: Match[] = [
       yellowCardsHome: 2,
       yellowCardsAway: 3,
     },
-    sourceRef: 'Nguồn: VPF',
+    sourceRef: 'Dữ liệu mô phỏng',
   },
 ];
 
