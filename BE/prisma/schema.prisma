@@ -89,6 +89,7 @@ model User {
   updatedAt     DateTime       @updatedAt
   addresses     UserAddress[]
   refreshTokens RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
   favorites     UserFavorite[]
   news          News[]
   orders        Order[]
@@ -123,6 +124,19 @@ model RefreshToken {
 
   @@index([userId])
   @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }
 
 model Team {
