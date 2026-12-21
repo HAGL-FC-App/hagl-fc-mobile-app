@@ -29,6 +29,7 @@ export interface Match {
   awayScore?: number;
   minute?: string;
   lastUpdatedAt?: string;
+  isSimulation?: boolean;
   recentForm?: {
     home: ('W' | 'D' | 'L')[];
     away: ('W' | 'D' | 'L')[];
@@ -173,6 +174,7 @@ export interface StoryItem {
   description: string;
   mediaUrl: string;
   publishedAt: string;
+  mediaType?: 'IMAGE' | 'VIDEO';
 }
 
 export interface NewsItem {

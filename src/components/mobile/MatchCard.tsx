@@ -5,6 +5,17 @@ import { COLORS, RADIUS, SPACING } from '../../styles/variables';
 import { TYPOGRAPHY } from '../../styles/typography';
 import { formatDateTime } from '../../utils/formatDate';
 
+function getTeamMark(name: string) {
+  if (/hoàng anh gia lai/i.test(name)) return 'HAGL';
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 3)
+    .map((word) => word[0])
+    .join('')
+    .toUpperCase();
+}
+
 interface MatchCardProps {
   match: Match;
   onPress: () => void;
@@ -12,15 +23,19 @@ interface MatchCardProps {
 
 export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
   const statusLabel =
-    match.status === 'LIVE'
-      ? `LIVE ${match.minute ?? ''}`
+    match.status === 'LIVE' && match.isSimulation
+      ? 'DỮ LIỆU MÔ PHỎNG'
+      : match.status === 'LIVE'
+      ? `LIVE${match.minute ? ` ${match.minute}'` : ''}`
       : match.status === 'FINISHED'
       ? 'ĐÃ KẾT THÚC'
       : 'SẮP DIỄN RA';
 
   const statusColor =
-    match.status === 'LIVE'
+    match.status === 'LIVE' && !match.isSimulation
       ? COLORS.danger
+      : match.isSimulation
+      ? COLORS.textSecondary
       : match.status === 'FINISHED'
       ? COLORS.textSecondary
       : COLORS.primaryDark;
@@ -39,9 +54,10 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
       </View>
 
       <View style={styles.teamsRow}>
-        <Text style={[TYPOGRAPHY.h3, styles.teamName]} numberOfLines={2}>
-          {match.homeTeam}
-        </Text>
+        <View style={styles.teamColumn}>
+          <View style={styles.homeCrest}><Text style={styles.crestText}>{getTeamMark(match.homeTeam)}</Text></View>
+          <Text style={[TYPOGRAPHY.h3, styles.teamName]} numberOfLines={2}>{match.homeTeam}</Text>
+        </View>
 
         {/* Quy tac 3.1 & 3.4: Khong hien thi ty so cho tran chua dien ra */}
         <View style={styles.scoreBox}>
@@ -49,14 +65,19 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
             <Text style={[TYPOGRAPHY.h3, { color: COLORS.primary }]}>VS</Text>
           ) : (
             <Text style={[TYPOGRAPHY.h2, { color: COLORS.textOnDark }]}>
-              {match.homeScore ?? 0} - {match.awayScore ?? 0}
+              {match.homeScore != null && match.awayScore != null
+                ? `${match.homeScore} - ${match.awayScore}`
+                : '—'}
             </Text>
           )}
         </View>
 
-        <Text style={[TYPOGRAPHY.h3, styles.teamName, { textAlign: 'right' }]} numberOfLines={2}>
-          {match.awayTeam}
-        </Text>
+        <View style={styles.teamColumn}>
+          <View style={styles.awayCrest}><Text style={styles.crestText}>{getTeamMark(match.awayTeam)}</Text></View>
+          <Text style={[TYPOGRAPHY.h3, styles.teamName, { textAlign: 'center' }]} numberOfLines={2}>
+            {match.awayTeam}
+          </Text>
+        </View>
       </View>
 
       {match.status !== 'UPCOMING' && scorers.length > 0 ? (
@@ -99,9 +120,33 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
-  teamName: {
+  teamColumn: {
     flex: 1,
+    alignItems: 'center',
+    gap: 6,
   },
+  teamName: { textAlign: 'center' },
+  homeCrest: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primary,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  awayCrest: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.secondaryLight,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  crestText: { color: '#FFFFFF', fontSize: 9, fontWeight: '700' },
   scoreBox: {
     backgroundColor: COLORS.secondary,
     paddingHorizontal: 14,
