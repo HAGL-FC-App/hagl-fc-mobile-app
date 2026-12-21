@@ -106,6 +106,8 @@ export const MatchDetailScreen: React.FC<{ route: any; navigation: any }> = ({
               <View style={styles.matchScore}>
                 {match.status === 'UPCOMING' ? (
                   <Text style={[TYPOGRAPHY.h2, { color: COLORS.primary }]}>VS</Text>
+                ) : match.status === 'POSTPONED' || match.status === 'CANCELLED' ? (
+                  <Text style={[TYPOGRAPHY.h2, { color: COLORS.primary }]}>—</Text>
                 ) : (
                   <Text style={[TYPOGRAPHY.h1, { color: COLORS.textOnDark }]}>
                     {match.homeScore != null && match.awayScore != null
@@ -122,6 +124,10 @@ export const MatchDetailScreen: React.FC<{ route: any; navigation: any }> = ({
                   </View>
                 ) : match.isSimulation ? (
                   <Text style={styles.simulationText}>DỮ LIỆU MÔ PHỎNG</Text>
+                ) : match.status === 'POSTPONED' ? (
+                  <Text style={[TYPOGRAPHY.caption, { color: COLORS.primary }]}>TẠM HOÃN</Text>
+                ) : match.status === 'CANCELLED' ? (
+                  <Text style={[TYPOGRAPHY.caption, { color: COLORS.primary }]}>ĐÃ HỦY</Text>
                 ) : (
                   <Text style={[TYPOGRAPHY.caption, { color: COLORS.primary }]}>
                     {match.status === 'UPCOMING' ? 'SẮP DIỄN RA' : 'ĐÃ KẾT THÚC'}
@@ -257,9 +263,11 @@ export const MatchDetailScreen: React.FC<{ route: any; navigation: any }> = ({
 
           <View style={styles.card}>
             <Text style={TYPOGRAPHY.h3}>
-              {match.status === 'UPCOMING' ? 'Đội hình dự kiến' : 'Đội hình thi đấu'}
+              {match.status === 'LIVE' || match.status === 'FINISHED'
+                ? 'Đội hình thi đấu'
+                : 'Đội hình dự kiến'}
             </Text>
-            {match.lineup ? (
+            {match.status !== 'POSTPONED' && match.status !== 'CANCELLED' && match.lineup ? (
               <>
                 {match.lineup.formation ? (
                   <Text style={[TYPOGRAPHY.body, styles.formation]}>
@@ -284,7 +292,7 @@ export const MatchDetailScreen: React.FC<{ route: any; navigation: any }> = ({
             )}
           </View>
 
-          {match.status !== 'UPCOMING' ? (
+          {match.status === 'LIVE' || match.status === 'FINISHED' ? (
             <View style={styles.card}>
               <Text style={TYPOGRAPHY.h3}>Dòng thời gian sự kiện</Text>
               {match.events.length ? (
@@ -310,7 +318,7 @@ export const MatchDetailScreen: React.FC<{ route: any; navigation: any }> = ({
             </View>
           ) : null}
 
-          {match.status !== 'UPCOMING' && match.statistics ? (
+          {(match.status === 'LIVE' || match.status === 'FINISHED') && match.statistics ? (
             <View style={styles.card}>
               <Text style={TYPOGRAPHY.h3}>Thống kê trận đấu</Text>
               <Text style={[TYPOGRAPHY.body, styles.statLine]}>

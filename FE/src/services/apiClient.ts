@@ -6,6 +6,11 @@ export const API_CONFIG = {
   timeoutMs: 12000,
 };
 
+interface ApiEnvelope<T> {
+  data: T | null;
+  statusCode: number;
+}
+
 export class ApiError extends Error {
   status: number;
   code?: string;
@@ -43,14 +48,33 @@ export async function apiRequest<T>(
 
     if (!response.ok) {
       const errBody = await response.json().catch(() => ({}));
+      const message =
+        typeof errBody.message === 'string'
+          ? errBody.message
+          : Array.isArray(errBody.message)
+            ? errBody.message.join(', ')
+            : 'Không thể xử lý yêu cầu từ máy chủ.';
       throw new ApiError(
-        errBody.message || 'Không thể xử lý yêu cầu từ máy chủ.',
+        message,
         response.status,
         errBody.code
       );
     }
 
-    return (await response.json()) as T;
+    const body = (await response.json()) as T | ApiEnvelope<T>;
+    if (
+      typeof body === 'object' &&
+      body !== null &&
+      'statusCode' in body &&
+      'data' in body
+    ) {
+      if (body.data === null) {
+        return undefined as T;
+      }
+      return body.data;
+    }
+
+    return body as T;
   } finally {
     clearTimeout(timer);
   }

@@ -91,6 +91,8 @@ const statusNames: Record<AdminMatchStatus, string> = {
   UPCOMING: 'Sắp diễn ra',
   LIVE: 'Trực tiếp',
   FINISHED: 'Đã kết thúc',
+  POSTPONED: 'Tạm hoãn',
+  CANCELLED: 'Đã hủy',
 };
 
 const eventNames: Record<AdminMatchEvent['type'], string> = {
@@ -299,10 +301,14 @@ export function AdminApp() {
   const [activityDateTo, setActivityDateTo] = useState('');
   const [toast, setToast] = useState('');
   const [showNotifications, setShowNotifications] = useState(false);
-  const [approvals, setApprovals] = useState([
-    { title: 'Thông báo hội viên tháng 12', author: 'Trần Thu Hà', category: 'Thông báo CLB' },
-    { title: 'HAGL chuẩn bị trước vòng 14', author: 'Lê Hoàng', category: 'Tin đội bóng' },
-  ]);
+  const [approvals, setApprovals] = useState(() =>
+    adminApi.isMockMode
+      ? [
+          { title: 'Thông báo hội viên tháng 12', author: 'Trần Thu Hà', category: 'Thông báo CLB' },
+          { title: 'HAGL chuẩn bị trước vòng 14', author: 'Lê Hoàng', category: 'Tin đội bóng' },
+        ]
+      : []
+  );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const refresh = async () => {
@@ -660,16 +666,22 @@ export function AdminApp() {
               aria-label="Thông báo"
               onClick={() => setShowNotifications((show) => !show)}
             >
-              <Bell size={19} /><i />
+              <Bell size={19} />{adminApi.isMockMode ? <i /> : null}
             </button>
             {showNotifications ? (
               <div className="notification-popover">
                 <strong>Thông báo</strong>
-                <p><span className="notification-mark" /> 2 nội dung đang chờ duyệt</p>
-                <p><span className="notification-mark warning-mark" /> Kiểm tra tồn kho Store</p>
-                <button className="text-button" onClick={() => { goTo('content'); setShowNotifications(false); }}>
-                  Mở quản lý nội dung
-                </button>
+                {adminApi.isMockMode ? (
+                  <>
+                    <p><span className="notification-mark" /> 2 nội dung đang chờ duyệt</p>
+                    <p><span className="notification-mark warning-mark" /> Kiểm tra tồn kho Store</p>
+                    <button className="text-button" onClick={() => { goTo('content'); setShowNotifications(false); }}>
+                      Mở quản lý nội dung
+                    </button>
+                  </>
+                ) : (
+                  <p>Chưa có API thông báo quản trị.</p>
+                )}
               </div>
             ) : null}
           </div>
@@ -710,6 +722,7 @@ export function AdminApp() {
           {page === 'dashboard' ? (
             <Dashboard
               loading={loading}
+              isMockMode={adminApi.isMockMode}
               matches={matches}
               approvals={approvals}
               onNavigate={goTo}
@@ -799,6 +812,8 @@ export function AdminApp() {
                   <option value="UPCOMING">Sắp diễn ra</option>
                   <option value="LIVE" disabled={adminApi.isMockMode}>Trực tiếp (yêu cầu nguồn cập nhật)</option>
                   <option value="FINISHED">Đã kết thúc</option>
+                  <option value="POSTPONED">Tạm hoãn</option>
+                  <option value="CANCELLED">Đã hủy</option>
                 </select>
               </Field>
             </div>
@@ -955,6 +970,7 @@ export function AdminApp() {
 
 function Dashboard({
   loading,
+  isMockMode,
   matches,
   approvals,
   onNavigate,
@@ -963,6 +979,7 @@ function Dashboard({
   onRetry,
 }: {
   loading: boolean;
+  isMockMode: boolean;
   matches: AdminMatch[];
   approvals: { title: string; author: string; category: string }[];
   onNavigate: (page: AdminPage) => void;
@@ -972,10 +989,10 @@ function Dashboard({
 }) {
   const liveMatch = matches.find((match) => match.status === 'LIVE' && !match.isSimulation);
   const metrics = [
-    { label: 'Bài viết & Story', value: '24', change: '+12%', icon: <FileText size={19} />, color: 'blue', page: 'content' as AdminPage },
-    { label: 'Trận đấu', value: String(matches.length), change: 'Mùa giải 2026', icon: <CalendarDays size={19} />, color: 'gold', page: 'matches' as AdminPage },
-    { label: 'Cầu thủ & đội hình', value: '28', change: 'Đội hình chính', icon: <UsersRound size={19} />, color: 'green', page: 'lineups' as AdminPage },
-    { label: 'Doanh số Store', value: '48,5M', change: '+8,4%', icon: <ShoppingBag size={19} />, color: 'violet', page: 'store' as AdminPage },
+    { label: 'Bài viết & Story', value: isMockMode ? '24' : '—', change: isMockMode ? '+12%' : 'Chưa có API', icon: <FileText size={19} />, color: 'blue', page: 'content' as AdminPage },
+    { label: 'Trận đấu', value: String(matches.length), change: isMockMode ? 'Mùa giải 2026' : 'Từ hệ thống', icon: <CalendarDays size={19} />, color: 'gold', page: 'matches' as AdminPage },
+    { label: 'Cầu thủ & đội hình', value: isMockMode ? '28' : '—', change: isMockMode ? 'Đội hình chính' : 'Chưa có API', icon: <UsersRound size={19} />, color: 'green', page: 'lineups' as AdminPage },
+    { label: 'Doanh số Store', value: isMockMode ? '48,5M' : '—', change: isMockMode ? '+8,4%' : 'Chưa có API', icon: <ShoppingBag size={19} />, color: 'violet', page: 'store' as AdminPage },
   ];
 
   return (
@@ -1009,7 +1026,19 @@ function Dashboard({
               <strong className="live-score">{liveMatch.homeScore ?? '—'} <i>:</i> {liveMatch.awayScore ?? '—'}</strong>
               <div className="live-team away"><strong>{liveMatch.awayTeam}</strong><span className="team-crest away-crest">{getTeamMark(liveMatch.awayTeam)}</span></div>
             </div>
-            <div className="live-footer"><span><Clock3 size={14} /> {liveMatch.date ? formatDate(liveMatch.date) : 'Chưa có phút thi đấu'}</span><span><Activity size={14} /> {liveMatch.events.filter((event) => event.type === 'GOAL').length} bàn thắng</span></div>
+            <div className="live-footer">
+              <span>
+                <Clock3 size={14} />{' '}
+                {liveMatch.minute ? `Phút ${liveMatch.minute}'` : 'Chưa có phút thi đấu'}
+              </span>
+              <span>
+                <Activity size={14} /> {liveMatch.events.filter((event) => event.type === 'GOAL').length} bàn thắng
+              </span>
+              <span>
+                Cập nhật:{' '}
+                {liveMatch.lastUpdatedAt ? formatDate(liveMatch.lastUpdatedAt) : 'chưa có dữ liệu'}
+              </span>
+            </div>
           </button>
         ) : (
           <EmptyNotice
@@ -1037,14 +1066,16 @@ function Dashboard({
               </div>
             ))}
           </div>
-        ) : (
+        ) : isMockMode ? (
           <EmptyNotice icon={<CircleCheck size={22} />} title="Không có nội dung chờ duyệt" description="Các bài viết mới sẽ được hiển thị tại đây." />
+        ) : (
+          <EmptyNotice icon={<FileText size={22} />} title="Chưa có dữ liệu nội dung" description="Backend chưa cung cấp danh sách nội dung chờ duyệt." />
         )}
       </section>
 
       <section className="panel alerts-panel">
         <div className="panel-heading"><div><div className="eyebrow">ATTENTION</div><h2>Cảnh báo</h2></div><span className="alert-count">2</span></div>
-        {loading ? <SkeletonRows count={2} /> : (
+        {loading ? <SkeletonRows count={2} /> : isMockMode ? (
           <>
             <button className="alert-row" onClick={() => onNavigate('lineups')}>
               <span className="alert-icon warning"><UsersRound size={17} /></span>
@@ -1055,6 +1086,8 @@ function Dashboard({
               <span><strong>Sản phẩm sắp hết hàng</strong><small>2 sản phẩm dưới định mức</small></span><ArrowUpRight size={15} />
             </button>
           </>
+        ) : (
+          <EmptyNotice icon={<AlertTriangle size={22} />} title="Chưa có dữ liệu cảnh báo" description="Các API cầu thủ và tồn kho chưa được kết nối với Dashboard." />
         )}
       </section>
     </div>
@@ -1113,7 +1146,7 @@ function MatchesPage({
                   <td>{formatDate(match.date)}</td>
                   <td><span className="venue-cell"><MapPin size={14} />{match.venue}</span></td>
                   <td><StatusBadge match={match} /></td>
-                  <td><strong className="table-score">{match.status === 'UPCOMING' ? '—' : `${match.homeScore ?? '—'} : ${match.awayScore ?? '—'}`}</strong></td>
+                  <td><strong className="table-score">{match.status === 'LIVE' || match.status === 'FINISHED' ? `${match.homeScore ?? '—'} : ${match.awayScore ?? '—'}` : '—'}</strong></td>
                   <td>
                     <div className="row-actions">
                       <button className="icon-button" title="Xem chi tiết" onClick={() => onOpen(match)}><Eye size={16} /></button>
@@ -1163,7 +1196,13 @@ function MatchDetail({
       <div className="detail-scoreboard">
         <div><span className="detail-crest">{getTeamMark(match.homeTeam)}</span><strong>{match.homeTeam}</strong></div>
         <div className="detail-result">
-          {match.status === 'UPCOMING' ? <b>VS</b> : <b>{match.homeScore ?? '—'} : {match.awayScore ?? '—'}</b>}
+          {match.status === 'UPCOMING' ? (
+            <b>VS</b>
+          ) : match.status === 'LIVE' || match.status === 'FINISHED' ? (
+            <b>{match.homeScore ?? '—'} : {match.awayScore ?? '—'}</b>
+          ) : (
+            <b>—</b>
+          )}
           <StatusBadge match={match} />
         </div>
         <div><span className="detail-crest opponent">{getTeamMark(match.awayTeam)}</span><strong>{match.awayTeam}</strong></div>

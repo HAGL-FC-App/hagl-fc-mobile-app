@@ -29,7 +29,11 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
       ? `LIVE${match.minute ? ` ${match.minute}'` : ''}`
       : match.status === 'FINISHED'
       ? 'ĐÃ KẾT THÚC'
-      : 'SẮP DIỄN RA';
+      : match.status === 'POSTPONED'
+        ? 'TẠM HOÃN'
+        : match.status === 'CANCELLED'
+          ? 'ĐÃ HỦY'
+          : 'SẮP DIỄN RA';
 
   const statusColor =
     match.status === 'LIVE' && !match.isSimulation
@@ -38,10 +42,11 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
       ? COLORS.textSecondary
       : match.status === 'FINISHED'
       ? COLORS.textSecondary
+      : match.status === 'POSTPONED' || match.status === 'CANCELLED'
+        ? COLORS.textSecondary
       : COLORS.primaryDark;
 
   const scorers = match.events.filter((e) => e.type === 'GOAL');
-
   return (
     <TouchableOpacity style={styles.card} activeOpacity={0.86} onPress={onPress}>
       <View style={styles.topRow}>
@@ -63,6 +68,8 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
         <View style={styles.scoreBox}>
           {match.status === 'UPCOMING' ? (
             <Text style={[TYPOGRAPHY.h3, { color: COLORS.primary }]}>VS</Text>
+          ) : match.status === 'POSTPONED' || match.status === 'CANCELLED' ? (
+            <Text style={[TYPOGRAPHY.h3, { color: COLORS.primary }]}>—</Text>
           ) : (
             <Text style={[TYPOGRAPHY.h2, { color: COLORS.textOnDark }]}>
               {match.homeScore != null && match.awayScore != null
@@ -80,7 +87,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
         </View>
       </View>
 
-      {match.status !== 'UPCOMING' && scorers.length > 0 ? (
+      {(match.status === 'LIVE' || match.status === 'FINISHED') && scorers.length > 0 ? (
         <View style={styles.scorersBox}>
           {scorers.map((g) => (
             <Text key={g.id} style={TYPOGRAPHY.caption}>
