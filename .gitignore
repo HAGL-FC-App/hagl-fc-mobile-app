@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Environment variables (khong commit file .env chua secrets)
+.env
+.env.local
+.env.*.local
+BE/.env
+FE/.env
+FE/admin-web/.env
+
+# Build outputs
+dist/
+build/
+.expo/
+web-build/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
