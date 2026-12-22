@@ -6,10 +6,7 @@ import {
 } from '@nestjs/common';
 import { NewsStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import {
-  CreateNewsDto,
-  UpdateNewsDto,
-} from './dto/news.dto.js';
+import { CreateNewsDto, UpdateNewsDto } from './dto/news.dto.js';
 import {
   CreateNewsCategoryDto,
   UpdateNewsCategoryDto,
@@ -83,6 +80,14 @@ export class NewsService {
     return news.map((item) => this.toPublicNews(item));
   }
 
+  listFeaturedPublic(limit = 5) {
+    return this.listPublic({
+      page: '1',
+      limit: String(limit),
+      featured: 'true',
+    });
+  }
+
   async findPublic(identifier: string, bySlug = false): Promise<PublicNews> {
     const news = await this.prisma.news.findFirst({
       where: {
@@ -130,9 +135,7 @@ export class NewsService {
           content: dto.content,
           thumbnail: dto.thumbnail,
           authorId,
-          ...(dto.sources
-            ? { sources: { create: dto.sources } }
-            : {}),
+          ...(dto.sources ? { sources: { create: dto.sources } } : {}),
         },
         include: { category: true, sources: true },
       });
@@ -258,7 +261,9 @@ export class NewsService {
   private throwForWriteError(error: unknown): never {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === 'P2002') {
-        throw new ConflictException('A record with this unique value already exists.');
+        throw new ConflictException(
+          'A record with this unique value already exists.',
+        );
       }
       if (error.code === 'P2003') {
         throw new ConflictException('The record is referenced by other data.');
