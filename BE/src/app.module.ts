@@ -5,6 +5,7 @@ import { AppService } from './app.service.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { NewsModule } from './modules/news/news.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { MatchesModule } from './modules/matches/matches.module.js';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { AuthModule } from './auth/auth.module.js';
     PrismaModule,
     AuthModule,
     NewsModule,
+    MatchesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
