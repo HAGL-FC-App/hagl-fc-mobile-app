@@ -185,4 +185,22 @@ describe('CompetitionsService', () => {
       NotFoundException,
     );
   });
+
+  it('lists every match in an existing public competition', async () => {
+    const matches = [{ id: 'match-1' }];
+    const findUnique = vi.fn().mockResolvedValue({ id: 'competition-1' });
+    const findMany = vi.fn().mockResolvedValue(matches);
+    const prisma = {
+      competition: { findUnique },
+      match: { findMany },
+    } as unknown as PrismaService;
+    const service = new CompetitionsService(prisma);
+
+    await expect(service.listCompetitionMatches('competition-1')).resolves.toBe(
+      matches,
+    );
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { competitionId: 'competition-1' } }),
+    );
+  });
 });

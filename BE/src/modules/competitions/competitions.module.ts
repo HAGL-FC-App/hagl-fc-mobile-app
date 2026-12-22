@@ -3,6 +3,7 @@ import {
   AdminCompetitionsController,
   AdminTeamsController,
   CompetitionsController,
+  TeamsController,
 } from './competitions.controller.js';
 import { CompetitionsService } from './competitions.service.js';
 
@@ -11,6 +12,7 @@ import { CompetitionsService } from './competitions.service.js';
     CompetitionsController,
     AdminTeamsController,
     AdminCompetitionsController,
+    TeamsController,
   ],
   providers: [CompetitionsService],
 })

@@ -8,6 +8,10 @@ import {
 import { PlayerPosition, PlayerStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreatePlayerDto, UpdatePlayerDto } from './dto/player.dto.js';
+import {
+  CreateRosterPlayerDto,
+  CreateRosterStaffDto,
+} from './dto/roster.dto.js';
 import { CreateStaffDto, UpdateStaffDto } from './dto/staff.dto.js';
 
 type PlayerQuery = {
@@ -16,6 +20,7 @@ type PlayerQuery = {
   search?: string;
   position?: string;
   status?: string;
+  teamId?: string;
 };
 
 const publicPlayerSelect = {
@@ -43,8 +48,7 @@ export class ClubService {
     if (limit > 100) {
       throw new BadRequestException('limit cannot exceed 100.');
     }
-
-    const position = this.parseEnum(query.position, PlayerPosition, 'position');
+    const position = this.parsePosition(query.position);
     const status = this.parseEnum(query.status, PlayerStatus, 'status');
     const search = query.search?.trim();
     return this.prisma.player.findMany({
@@ -61,6 +65,53 @@ export class ClubService {
       skip: (page - 1) * limit,
       take: limit,
     });
+  }
+
+  async listPublicPlayers(query: PlayerQuery) {
+    const page = this.parsePositiveInteger(query.page, 1, 'page');
+    const limit = this.parsePositiveInteger(query.limit, 50, 'limit');
+    if (limit > 100) {
+      throw new BadRequestException('limit cannot exceed 100.');
+    }
+
+    const position = this.parsePosition(query.position);
+    const status = this.parseEnum(query.status, PlayerStatus, 'status');
+    const search = query.search?.trim();
+    return this.prisma.player.findMany({
+      where: {
+        ...(query.teamId ? { teamId: query.teamId } : {}),
+        ...(status ? { status } : { status: { not: PlayerStatus.RETIRED } }),
+        ...(position ? { position } : {}),
+        ...(search
+          ? { fullName: { contains: search, mode: 'insensitive' } }
+          : {}),
+      },
+      select: {
+        ...publicPlayerSelect,
+        team: {
+          select: { id: true, name: true, shortName: true, logo: true },
+        },
+      },
+      orderBy: [{ teamId: 'asc' }, { shirtNumber: 'asc' }, { fullName: 'asc' }],
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+  }
+
+  async findPublicPlayer(id: string) {
+    const player = await this.prisma.player.findFirst({
+      where: { id, status: { not: PlayerStatus.RETIRED } },
+      select: {
+        ...publicPlayerSelect,
+        team: {
+          select: { id: true, name: true, shortName: true, logo: true },
+        },
+      },
+    });
+    if (!player) {
+      throw new NotFoundException('Player not found.');
+    }
+    return player;
   }
 
   async findPlayer(id: string) {
@@ -126,12 +177,137 @@ export class ClubService {
     });
   }
 
+  listRosterPlayers(teamId?: string) {
+    return this.prisma.player.findMany({
+      where: teamId ? { teamId } : {},
+      orderBy: [{ teamId: 'asc' }, { shirtNumber: 'asc' }, { fullName: 'asc' }],
+    });
+  }
+
+  async createRosterPlayer(dto: CreateRosterPlayerDto) {
+    await this.ensureTeamExists(dto.teamId);
+    await this.ensureShirtNumberAvailable(dto.teamId, dto.shirtNumber);
+    const { dateOfBirth, ...data } = dto;
+    return this.prisma.player.create({
+      data: {
+        ...data,
+        ...(dateOfBirth ? { dateOfBirth: new Date(dateOfBirth) } : {}),
+      },
+    });
+  }
+
+  async updateRosterPlayer(id: string, dto: UpdatePlayerDto) {
+    const player = await this.prisma.player.findUnique({
+      where: { id },
+      select: { id: true, teamId: true, shirtNumber: true },
+    });
+    if (!player) {
+      throw new NotFoundException('Player not found.');
+    }
+    if (
+      dto.shirtNumber !== undefined &&
+      dto.shirtNumber !== player.shirtNumber
+    ) {
+      await this.ensureShirtNumberAvailable(player.teamId, dto.shirtNumber, id);
+    }
+    const { dateOfBirth, ...data } = dto;
+    return this.prisma.player.update({
+      where: { id },
+      data: {
+        ...data,
+        ...(dateOfBirth ? { dateOfBirth: new Date(dateOfBirth) } : {}),
+      },
+    });
+  }
+
+  async removeRosterPlayer(id: string) {
+    try {
+      await this.prisma.player.delete({ where: { id } });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === 'P2003') {
+          throw new ConflictException(
+            'Player is referenced by match data; retire the player instead.',
+          );
+        }
+        if (error.code === 'P2025') {
+          throw new NotFoundException('Player not found.');
+        }
+      }
+      throw error;
+    }
+  }
+
   async listStaff() {
     const teamId = await this.getPrimaryTeamId();
     return this.prisma.staff.findMany({
       where: { teamId },
       orderBy: [{ role: 'asc' }, { fullName: 'asc' }],
     });
+  }
+
+  listPublicStaff(teamId?: string) {
+    return this.prisma.staff.findMany({
+      where: teamId ? { teamId } : {},
+      include: {
+        team: {
+          select: { id: true, name: true, shortName: true, logo: true },
+        },
+      },
+      orderBy: [{ teamId: 'asc' }, { role: 'asc' }, { fullName: 'asc' }],
+    });
+  }
+
+  async findPublicStaff(id: string) {
+    const staff = await this.prisma.staff.findUnique({
+      where: { id },
+      include: {
+        team: {
+          select: { id: true, name: true, shortName: true, logo: true },
+        },
+      },
+    });
+    if (!staff) {
+      throw new NotFoundException('Staff member not found.');
+    }
+    return staff;
+  }
+
+  listRosterStaff(teamId?: string) {
+    return this.prisma.staff.findMany({
+      where: teamId ? { teamId } : {},
+      orderBy: [{ teamId: 'asc' }, { role: 'asc' }, { fullName: 'asc' }],
+    });
+  }
+
+  async createRosterStaff(dto: CreateRosterStaffDto) {
+    await this.ensureTeamExists(dto.teamId);
+    return this.prisma.staff.create({ data: dto });
+  }
+
+  async updateRosterStaff(id: string, dto: UpdateStaffDto) {
+    const staff = await this.prisma.staff.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!staff) {
+      throw new NotFoundException('Staff member not found.');
+    }
+    return this.prisma.staff.update({ where: { id }, data: dto });
+  }
+
+  async removeRosterStaff(id: string) {
+    try {
+      await this.prisma.staff.delete({ where: { id } });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      ) {
+        throw new NotFoundException('Staff member not found.');
+      }
+      throw error;
+    }
   }
 
   async listAdminStaff() {
@@ -178,6 +354,16 @@ export class ClubService {
       );
     }
     return team.id;
+  }
+
+  private async ensureTeamExists(teamId: string): Promise<void> {
+    const team = await this.prisma.team.findUnique({
+      where: { id: teamId },
+      select: { id: true },
+    });
+    if (!team) {
+      throw new NotFoundException('Team not found.');
+    }
   }
 
   private async ensureShirtNumberAvailable(
@@ -230,5 +416,21 @@ export class ClubService {
       throw new BadRequestException(`${field} is invalid.`);
     }
     return match as T[keyof T];
+  }
+
+  private parsePosition(value: string | undefined): PlayerPosition | undefined {
+    if (value === undefined) {
+      return undefined;
+    }
+    const aliases: Record<string, PlayerPosition> = {
+      GOALKEEPER: PlayerPosition.GK,
+      DEFENDER: PlayerPosition.DF,
+      MIDFIELDER: PlayerPosition.MF,
+      FORWARD: PlayerPosition.FW,
+    };
+    return (
+      aliases[value.toUpperCase()] ??
+      this.parseEnum(value, PlayerPosition, 'position')
+    );
   }
 }

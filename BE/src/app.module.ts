@@ -8,6 +8,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { MatchesModule } from './modules/matches/matches.module.js';
 import { CompetitionsModule } from './modules/competitions/competitions.module.js';
 import { ClubModule } from './modules/club/club.module.js';
+import { HomeModule } from './modules/home/home.module.js';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { ClubModule } from './modules/club/club.module.js';
     MatchesModule,
     CompetitionsModule,
     ClubModule,
+    HomeModule,
   ],
   controllers: [AppController],
   providers: [AppService],

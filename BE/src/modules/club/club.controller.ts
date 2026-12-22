@@ -11,6 +11,10 @@ import {
 } from '@nestjs/common';
 import { AdminJwtGuard } from '../../auth/admin-jwt.guard.js';
 import { CreatePlayerDto, UpdatePlayerDto } from './dto/player.dto.js';
+import {
+  CreateRosterPlayerDto,
+  CreateRosterStaffDto,
+} from './dto/roster.dto.js';
 import { CreateStaffDto, UpdateStaffDto } from './dto/staff.dto.js';
 import { ClubService } from './club.service.js';
 
@@ -81,6 +85,99 @@ export class AdminClubController {
   @Delete('staff/:id')
   async removeStaff(@Param('id') id: string) {
     await this.clubService.removeStaff(id);
+    return { deleted: true };
+  }
+}
+
+@Controller('players')
+export class PlayersController {
+  constructor(private readonly clubService: ClubService) {}
+
+  @Get()
+  list(
+    @Query()
+    query: {
+      page?: string;
+      limit?: string;
+      teamId?: string;
+      position?: string;
+      search?: string;
+    },
+  ) {
+    return this.clubService.listPublicPlayers(query);
+  }
+
+  @Get(':id')
+  get(@Param('id') id: string) {
+    return this.clubService.findPublicPlayer(id);
+  }
+}
+
+@Controller('staff')
+export class StaffController {
+  constructor(private readonly clubService: ClubService) {}
+
+  @Get()
+  list(@Query('teamId') teamId?: string) {
+    return this.clubService.listPublicStaff(teamId);
+  }
+
+  @Get(':id')
+  get(@Param('id') id: string) {
+    return this.clubService.findPublicStaff(id);
+  }
+}
+
+@Controller('admin/players')
+@UseGuards(AdminJwtGuard)
+export class AdminPlayersController {
+  constructor(private readonly clubService: ClubService) {}
+
+  @Get()
+  list(@Query('teamId') teamId?: string) {
+    return this.clubService.listRosterPlayers(teamId);
+  }
+
+  @Post()
+  create(@Body() dto: CreateRosterPlayerDto) {
+    return this.clubService.createRosterPlayer(dto);
+  }
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() dto: UpdatePlayerDto) {
+    return this.clubService.updateRosterPlayer(id, dto);
+  }
+
+  @Delete(':id')
+  async remove(@Param('id') id: string) {
+    await this.clubService.removeRosterPlayer(id);
+    return { deleted: true };
+  }
+}
+
+@Controller('admin/staff')
+@UseGuards(AdminJwtGuard)
+export class AdminStaffController {
+  constructor(private readonly clubService: ClubService) {}
+
+  @Get()
+  list(@Query('teamId') teamId?: string) {
+    return this.clubService.listRosterStaff(teamId);
+  }
+
+  @Post()
+  create(@Body() dto: CreateRosterStaffDto) {
+    return this.clubService.createRosterStaff(dto);
+  }
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() dto: UpdateStaffDto) {
+    return this.clubService.updateRosterStaff(id, dto);
+  }
+
+  @Delete(':id')
+  async remove(@Param('id') id: string) {
+    await this.clubService.removeRosterStaff(id);
     return { deleted: true };
   }
 }

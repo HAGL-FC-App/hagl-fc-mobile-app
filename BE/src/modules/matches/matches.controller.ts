@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -12,8 +13,10 @@ import {
 import { AdminJwtGuard } from '../../auth/admin-jwt.guard.js';
 import { CreateMatchDto, UpdateMatchDto } from './dto/match.dto.js';
 import {
+  MatchEventEntryDto,
   ReplaceMatchEventsDto,
   ReplaceMatchLineupsDto,
+  UpdateMatchEventDto,
 } from './dto/match-details.dto.js';
 import { MatchesService } from './matches.service.js';
 
@@ -39,6 +42,16 @@ export class MatchesController {
   @Get(':id')
   findById(@Param('id') id: string) {
     return this.matchesService.findById(id);
+  }
+
+  @Get(':id/lineups')
+  getLineups(@Param('id') id: string) {
+    return this.matchesService.getLineups(id);
+  }
+
+  @Get(':id/events')
+  getEvents(@Param('id') id: string) {
+    return this.matchesService.getEvents(id);
   }
 }
 
@@ -70,6 +83,12 @@ export class AdminMatchesController {
     return this.matchesService.update(id, dto);
   }
 
+  @Delete(':id')
+  async remove(@Param('id') id: string) {
+    await this.matchesService.remove(id);
+    return { deleted: true };
+  }
+
   @Patch(':id/confirm')
   confirmResult(@Param('id') id: string) {
     return this.matchesService.confirmResult(id);
@@ -83,5 +102,28 @@ export class AdminMatchesController {
   @Put(':id/events')
   replaceEvents(@Param('id') id: string, @Body() dto: ReplaceMatchEventsDto) {
     return this.matchesService.replaceEvents(id, dto.events);
+  }
+
+  @Post(':id/events')
+  createEvent(@Param('id') id: string, @Body() dto: MatchEventEntryDto) {
+    return this.matchesService.createEvent(id, dto);
+  }
+
+  @Patch(':id/events/:eventId')
+  updateEvent(
+    @Param('id') id: string,
+    @Param('eventId') eventId: string,
+    @Body() dto: UpdateMatchEventDto,
+  ) {
+    return this.matchesService.updateEvent(id, eventId, dto);
+  }
+
+  @Delete(':id/events/:eventId')
+  async removeEvent(
+    @Param('id') id: string,
+    @Param('eventId') eventId: string,
+  ) {
+    await this.matchesService.removeEvent(id, eventId);
+    return { deleted: true };
   }
 }

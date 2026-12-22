@@ -4,7 +4,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { MatchStatus, Prisma } from '@prisma/client';
+import { MatchStatus, PlayerStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import {
   CreateCompetitionDto,
@@ -67,6 +67,59 @@ type StandingsTeam = {
 @Injectable()
 export class CompetitionsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  listPublicCompetitions() {
+    return this.prisma.competition.findMany({
+      orderBy: [{ season: 'desc' }, { name: 'asc' }],
+    });
+  }
+
+  async findPublicCompetition(id: string) {
+    const competition = await this.prisma.competition.findUnique({
+      where: { id },
+    });
+    if (!competition) {
+      throw new NotFoundException('Competition not found.');
+    }
+    return competition;
+  }
+
+  async listCompetitionMatches(id: string) {
+    await this.findPublicCompetition(id);
+    return this.prisma.match.findMany({
+      where: { competitionId: id },
+      include: matchListInclude,
+      orderBy: [{ kickoffAt: 'asc' }, { id: 'asc' }],
+    });
+  }
+
+  async findPublicTeam(id: string) {
+    const team = await this.prisma.team.findUnique({
+      where: { id },
+      include: {
+        players: {
+          where: { status: { not: PlayerStatus.RETIRED } },
+          select: {
+            id: true,
+            fullName: true,
+            shirtNumber: true,
+            position: true,
+            avatar: true,
+            status: true,
+          },
+          orderBy: [{ shirtNumber: 'asc' }, { fullName: 'asc' }],
+        },
+        staff: {
+          select: { id: true, fullName: true, role: true, avatar: true },
+          orderBy: [{ role: 'asc' }, { fullName: 'asc' }],
+        },
+      },
+    });
+    if (!team) {
+      throw new NotFoundException('Team not found.');
+    }
+    return team;
+  }
 
   async getStandings(competitionId: string) {
     const competition = await this.getCompetitionWithMatches(competitionId);
@@ -246,6 +299,14 @@ export class CompetitionsService {
     }
   }
 
+  async removeTeam(id: string) {
+    try {
+      await this.prisma.team.delete({ where: { id } });
+    } catch (error) {
+      this.throwForWriteError(error);
+    }
+  }
+
   listCompetitions() {
     return this.prisma.competition.findMany({
       orderBy: [{ season: 'desc' }, { name: 'asc' }],
@@ -262,6 +323,14 @@ export class CompetitionsService {
         where: { id },
         data: dto,
       });
+    } catch (error) {
+      this.throwForWriteError(error);
+    }
+  }
+
+  async removeCompetition(id: string) {
+    try {
+      await this.prisma.competition.delete({ where: { id } });
     } catch (error) {
       this.throwForWriteError(error);
     }
@@ -377,6 +446,11 @@ export class CompetitionsService {
       }
       if (error.code === 'P2025') {
         throw new NotFoundException('Record not found.');
+      }
+      if (error.code === 'P2003') {
+        throw new ConflictException(
+          'The record is referenced by other football data.',
+        );
       }
     }
     throw error;

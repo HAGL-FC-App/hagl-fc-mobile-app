@@ -72,6 +72,36 @@ export class MatchEventEntryDto {
   description?: string;
 }
 
+export class UpdateMatchEventDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  teamId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  playerId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  relatedPlayerId?: string;
+
+  @IsOptional()
+  @IsEnum(MatchEventType)
+  eventType?: MatchEventType;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  minute?: number;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+}
+
 export class ReplaceMatchEventsDto {
   @IsArray()
   @ValidateNested({ each: true })

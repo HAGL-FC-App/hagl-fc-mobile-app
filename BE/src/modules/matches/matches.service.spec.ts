@@ -99,6 +99,28 @@ describe('MatchesService', () => {
     );
   });
 
+  it('uses the latest confirmed finished HAGL fixture for home data', async () => {
+    const findFirst = vi.fn().mockResolvedValue({ id: 'latest-match' });
+    const prisma = {
+      team: { findFirst: vi.fn().mockResolvedValue({ id: 'hagl-team' }) },
+      match: { findFirst },
+    } as unknown as PrismaService;
+    const service = new MatchesService(prisma);
+
+    await expect(service.getLatestForPrimaryClub()).resolves.toEqual({
+      id: 'latest-match',
+    });
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          OR: [{ homeTeamId: 'hagl-team' }, { awayTeamId: 'hagl-team' }],
+          status: 'FINISHED',
+          resultConfirmedAt: { not: null },
+        },
+      }),
+    );
+  });
+
   it('resets result confirmation whenever an admin edits the score', async () => {
     const existing = {
       id: 'match-1',
@@ -195,5 +217,52 @@ describe('MatchesService', () => {
         },
       ]),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('creates an event only for one of the teams in the match', async () => {
+    const create = vi.fn();
+    const prisma = {
+      match: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: 'match-1',
+          homeTeamId: 'hagl-team',
+          awayTeamId: 'rival-team',
+        }),
+      },
+      player: { findMany: vi.fn() },
+      matchEvent: { create },
+    } as unknown as PrismaService;
+    const service = new MatchesService(prisma);
+
+    await expect(
+      service.createEvent('match-1', {
+        teamId: 'third-team',
+        eventType: 'GOAL',
+        minute: 20,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('removes only an event belonging to the requested match', async () => {
+    const deleteMany = vi.fn().mockResolvedValue({ count: 0 });
+    const prisma = {
+      match: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: 'match-1',
+          homeTeamId: 'hagl-team',
+          awayTeamId: 'rival-team',
+        }),
+      },
+      matchEvent: { deleteMany },
+    } as unknown as PrismaService;
+    const service = new MatchesService(prisma);
+
+    await expect(service.removeEvent('match-1', 'event-2')).rejects.toThrow(
+      'Match event not found.',
+    );
+    expect(deleteMany).toHaveBeenCalledWith({
+      where: { id: 'event-2', matchId: 'match-1' },
+    });
   });
 });

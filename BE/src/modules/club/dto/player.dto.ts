@@ -7,9 +7,9 @@ import {
   IsOptional,
   IsString,
   IsUrl,
+  MinLength,
   Max,
   Min,
-  MinLength,
 } from 'class-validator';
 
 export class CreatePlayerDto {

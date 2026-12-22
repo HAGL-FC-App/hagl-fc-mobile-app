@@ -6,5 +6,6 @@ import { NewsService } from './news.service.js';
 @Module({
   controllers: [NewsController, AdminNewsController],
   providers: [NewsService, AdminJwtGuard],
+  exports: [NewsService],
 })
 export class NewsModule {}

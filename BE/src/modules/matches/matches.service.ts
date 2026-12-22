@@ -11,6 +11,7 @@ import { CreateMatchDto, UpdateMatchDto } from './dto/match.dto.js';
 import {
   MatchEventEntryDto,
   MatchLineupEntryDto,
+  UpdateMatchEventDto,
 } from './dto/match-details.dto.js';
 
 const matchListInclude = {
@@ -45,6 +46,14 @@ const matchDetailInclude = {
     },
   },
 } satisfies Prisma.MatchInclude;
+
+const matchEventInclude = {
+  team: { select: { id: true, name: true, shortName: true, logo: true } },
+  player: { select: { id: true, fullName: true, shirtNumber: true } },
+  relatedPlayer: {
+    select: { id: true, fullName: true, shirtNumber: true },
+  },
+} satisfies Prisma.MatchEventInclude;
 
 type MatchListQuery = {
   page?: string;
@@ -111,6 +120,43 @@ export class MatchesService {
       throw new NotFoundException('Match not found.');
     }
     return match;
+  }
+
+  async getLineups(id: string) {
+    const match = await this.findById(id);
+    return match.lineups;
+  }
+
+  async getEvents(id: string) {
+    const match = await this.findById(id);
+    return match.events;
+  }
+
+  async getLatestForPrimaryClub() {
+    const teamId = await this.getPrimaryClubTeamId();
+    return this.prisma.match.findFirst({
+      where: {
+        OR: [{ homeTeamId: teamId }, { awayTeamId: teamId }],
+        status: MatchStatus.FINISHED,
+        resultConfirmedAt: { not: null },
+      },
+      include: matchListInclude,
+      orderBy: [{ kickoffAt: 'desc' }, { id: 'asc' }],
+    });
+  }
+
+  async getUpcomingForPrimaryClub(limit = 5) {
+    const teamId = await this.getPrimaryClubTeamId();
+    return this.prisma.match.findMany({
+      where: {
+        OR: [{ homeTeamId: teamId }, { awayTeamId: teamId }],
+        status: MatchStatus.SCHEDULED,
+        kickoffAt: { gte: new Date() },
+      },
+      include: matchListInclude,
+      orderBy: [{ kickoffAt: 'asc' }, { id: 'asc' }],
+      take: limit,
+    });
   }
 
   async listAdmin(query: MatchListQuery) {
@@ -195,6 +241,14 @@ export class MatchesService {
         },
         include: matchListInclude,
       });
+    } catch (error) {
+      this.throwForWriteError(error);
+    }
+  }
+
+  async remove(id: string) {
+    try {
+      await this.prisma.match.delete({ where: { id } });
     } catch (error) {
       this.throwForWriteError(error);
     }
@@ -291,14 +345,7 @@ export class MatchesService {
       }
     }
     await this.validatePlayersBelongToTeams(
-      events.flatMap((event) => [
-        ...(event.playerId
-          ? [{ playerId: event.playerId, teamId: event.teamId }]
-          : []),
-        ...(event.relatedPlayerId
-          ? [{ playerId: event.relatedPlayerId, teamId: event.teamId }]
-          : []),
-      ]),
+      events.flatMap((event) => this.getEventPlayerEntries(event)),
     );
 
     await this.prisma.$transaction(async (transaction) => {
@@ -322,15 +369,65 @@ export class MatchesService {
 
     return this.prisma.matchEvent.findMany({
       where: { matchId: id },
-      include: {
-        team: { select: { id: true, name: true, shortName: true, logo: true } },
-        player: { select: { id: true, fullName: true, shirtNumber: true } },
-        relatedPlayer: {
-          select: { id: true, fullName: true, shirtNumber: true },
-        },
-      },
+      include: matchEventInclude,
       orderBy: [{ minute: 'asc' }, { id: 'asc' }],
     });
+  }
+
+  async createEvent(id: string, event: MatchEventEntryDto) {
+    const match = await this.getMatchForAdmin(id);
+    this.validateEventTeam(match, event.teamId);
+    await this.validatePlayersBelongToTeams(this.getEventPlayerEntries(event));
+    return this.prisma.matchEvent.create({
+      data: { ...event, matchId: id },
+      include: matchEventInclude,
+    });
+  }
+
+  async updateEvent(id: string, eventId: string, dto: UpdateMatchEventDto) {
+    if (Object.keys(dto).length === 0) {
+      throw new BadRequestException(
+        'At least one match event field must be provided.',
+      );
+    }
+    const match = await this.getMatchForAdmin(id);
+    const existing = await this.prisma.matchEvent.findFirst({
+      where: { id: eventId, matchId: id },
+    });
+    if (!existing) {
+      throw new NotFoundException('Match event not found.');
+    }
+    const teamId = dto.teamId ?? existing.teamId;
+    this.validateEventTeam(match, teamId);
+    await this.validatePlayersBelongToTeams([
+      ...(dto.playerId !== undefined || existing.playerId !== null
+        ? [{ playerId: dto.playerId ?? existing.playerId!, teamId }]
+        : []),
+      ...(dto.relatedPlayerId !== undefined || existing.relatedPlayerId !== null
+        ? [
+            {
+              playerId: dto.relatedPlayerId ?? existing.relatedPlayerId!,
+              teamId,
+            },
+          ]
+        : []),
+    ]);
+
+    return this.prisma.matchEvent.update({
+      where: { id: eventId },
+      data: dto,
+      include: matchEventInclude,
+    });
+  }
+
+  async removeEvent(id: string, eventId: string) {
+    await this.getMatchForAdmin(id);
+    const { count } = await this.prisma.matchEvent.deleteMany({
+      where: { id: eventId, matchId: id },
+    });
+    if (count === 0) {
+      throw new NotFoundException('Match event not found.');
+    }
   }
 
   private async getPrimaryClubTeamId(): Promise<string> {
@@ -361,6 +458,28 @@ export class MatchesService {
       throw new NotFoundException('Match not found.');
     }
     return match;
+  }
+
+  private validateEventTeam(
+    match: { homeTeamId: string; awayTeamId: string },
+    teamId: string,
+  ) {
+    if (teamId !== match.homeTeamId && teamId !== match.awayTeamId) {
+      throw new BadRequestException(
+        'Event team must be one of the teams in the match.',
+      );
+    }
+  }
+
+  private getEventPlayerEntries(event: MatchEventEntryDto) {
+    return [
+      ...(event.playerId
+        ? [{ playerId: event.playerId, teamId: event.teamId }]
+        : []),
+      ...(event.relatedPlayerId
+        ? [{ playerId: event.relatedPlayerId, teamId: event.teamId }]
+        : []),
+    ];
   }
 
   private async validatePlayersBelongToTeams(
@@ -436,7 +555,9 @@ export class MatchesService {
   private throwForWriteError(error: unknown): never {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === 'P2003') {
-        throw new ConflictException('The competition or team does not exist.');
+        throw new ConflictException(
+          'Related football data prevents this operation.',
+        );
       }
       if (error.code === 'P2025') {
         throw new NotFoundException('Match not found.');

@@ -8,5 +8,6 @@ import { MatchesService } from './matches.service.js';
 @Module({
   controllers: [MatchesController, AdminMatchesController],
   providers: [MatchesService],
+  exports: [MatchesService],
 })
 export class MatchesModule {}

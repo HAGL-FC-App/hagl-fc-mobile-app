@@ -1,4 +1,5 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ClubService } from './club.service.js';
 
@@ -60,6 +61,52 @@ describe('ClubService', () => {
 
     await expect(service.findPlayer('rival-player')).rejects.toBeInstanceOf(
       NotFoundException,
+    );
+  });
+
+  it('supports public player lookup across teams with an optional team filter', async () => {
+    const findMany = vi.fn().mockResolvedValue([]);
+    const prisma = {
+      player: { findMany },
+    } as unknown as PrismaService;
+    const service = new ClubService(prisma);
+
+    await service.listPublicPlayers({
+      page: '2',
+      limit: '20',
+      teamId: 'team-2',
+      position: 'FORWARD',
+      search: 'Minh',
+    });
+
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          teamId: 'team-2',
+          status: { not: 'RETIRED' },
+          position: 'FW',
+          fullName: { contains: 'Minh', mode: 'insensitive' },
+        },
+        skip: 20,
+        take: 20,
+      }),
+    );
+  });
+
+  it('prevents deleting a player referenced by match data', async () => {
+    const deletePlayer = vi.fn().mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('Foreign key constraint', {
+        code: 'P2003',
+        clientVersion: 'test',
+      }),
+    );
+    const prisma = {
+      player: { delete: deletePlayer },
+    } as unknown as PrismaService;
+    const service = new ClubService(prisma);
+
+    await expect(service.removeRosterPlayer('player-1')).rejects.toThrow(
+      'retire the player instead',
     );
   });
 });
