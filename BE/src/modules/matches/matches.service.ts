@@ -1,10 +1,13 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { MatchStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { CreateMatchDto, UpdateMatchDto } from './dto/match.dto.js';
 
 const matchListInclude = {
   competition: {
@@ -53,6 +56,7 @@ export class MatchesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async list(query: MatchListQuery) {
+    const clubTeamId = await this.getPrimaryClubTeamId();
     const page = this.parsePositiveInteger(query.page, 1, 'page');
     const limit = this.parsePositiveInteger(query.limit, 10, 'limit');
     if (limit > 100) {
@@ -63,7 +67,9 @@ export class MatchesService {
     const from = this.parseDate(query.from, 'from');
     const to = this.parseDate(query.to, 'to');
     if (from && to && from > to) {
-      throw new BadRequestException('from must be earlier than or equal to to.');
+      throw new BadRequestException(
+        'from must be earlier than or equal to to.',
+      );
     }
 
     const kickoffAt =
@@ -76,6 +82,7 @@ export class MatchesService {
 
     return this.prisma.match.findMany({
       where: {
+        OR: [{ homeTeamId: clubTeamId }, { awayTeamId: clubTeamId }],
         ...(query.competitionId ? { competitionId: query.competitionId } : {}),
         ...(status ? { status } : {}),
         ...(kickoffAt ? { kickoffAt } : {}),
@@ -88,14 +95,161 @@ export class MatchesService {
   }
 
   async findById(id: string) {
+    const clubTeamId = await this.getPrimaryClubTeamId();
     const match = await this.prisma.match.findUnique({
-      where: { id },
+      where: {
+        id,
+        OR: [{ homeTeamId: clubTeamId }, { awayTeamId: clubTeamId }],
+      },
       include: matchDetailInclude,
     });
     if (!match) {
       throw new NotFoundException('Match not found.');
     }
     return match;
+  }
+
+  async listAdmin(query: MatchListQuery) {
+    const page = this.parsePositiveInteger(query.page, 1, 'page');
+    const limit = this.parsePositiveInteger(query.limit, 10, 'limit');
+    if (limit > 100) {
+      throw new BadRequestException('limit cannot exceed 100.');
+    }
+
+    return this.prisma.match.findMany({
+      where: {
+        ...(query.competitionId ? { competitionId: query.competitionId } : {}),
+        ...(query.status ? { status: this.parseStatus(query.status) } : {}),
+      },
+      include: matchListInclude,
+      orderBy: [{ kickoffAt: 'desc' }, { id: 'asc' }],
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+  }
+
+  async create(dto: CreateMatchDto) {
+    this.validateTeams(dto.homeTeamId, dto.awayTeamId);
+    if (
+      dto.status === MatchStatus.FINISHED &&
+      (dto.homeScore === undefined || dto.awayScore === undefined)
+    ) {
+      throw new BadRequestException(
+        'Both scores are required for a finished match.',
+      );
+    }
+    try {
+      return await this.prisma.match.create({
+        data: {
+          competitionId: dto.competitionId,
+          homeTeamId: dto.homeTeamId,
+          awayTeamId: dto.awayTeamId,
+          kickoffAt: new Date(dto.kickoffAt),
+          ...(dto.venue !== undefined ? { venue: dto.venue } : {}),
+          ...(dto.status ? { status: dto.status } : {}),
+          ...(dto.homeScore !== undefined ? { homeScore: dto.homeScore } : {}),
+          ...(dto.awayScore !== undefined ? { awayScore: dto.awayScore } : {}),
+        },
+        include: matchListInclude,
+      });
+    } catch (error) {
+      this.throwForWriteError(error);
+    }
+  }
+
+  async update(id: string, dto: UpdateMatchDto) {
+    const existing = await this.prisma.match.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('Match not found.');
+    }
+    const homeTeamId = dto.homeTeamId ?? existing.homeTeamId;
+    const awayTeamId = dto.awayTeamId ?? existing.awayTeamId;
+    this.validateTeams(homeTeamId, awayTeamId);
+    if (
+      dto.status === MatchStatus.FINISHED &&
+      (dto.homeScore === undefined || dto.awayScore === undefined)
+    ) {
+      throw new BadRequestException(
+        'Both scores are required when finishing a match.',
+      );
+    }
+    const resultChanged =
+      dto.status !== undefined ||
+      dto.homeScore !== undefined ||
+      dto.awayScore !== undefined ||
+      dto.homeTeamId !== undefined ||
+      dto.awayTeamId !== undefined ||
+      dto.competitionId !== undefined;
+    try {
+      const { kickoffAt, ...data } = dto;
+      return await this.prisma.match.update({
+        where: { id },
+        data: {
+          ...data,
+          ...(kickoffAt ? { kickoffAt: new Date(kickoffAt) } : {}),
+          ...(resultChanged ? { resultConfirmedAt: null } : {}),
+        },
+        include: matchListInclude,
+      });
+    } catch (error) {
+      this.throwForWriteError(error);
+    }
+  }
+
+  async confirmResult(id: string) {
+    const match = await this.prisma.match.findUnique({ where: { id } });
+    if (!match) {
+      throw new NotFoundException('Match not found.');
+    }
+    if (match.status !== MatchStatus.FINISHED) {
+      throw new ConflictException(
+        'Only finished matches can have their result confirmed.',
+      );
+    }
+    if (!match.resultConfirmedAt) {
+      const { count } = await this.prisma.match.updateMany({
+        where: {
+          id,
+          status: MatchStatus.FINISHED,
+          resultConfirmedAt: null,
+        },
+        data: { resultConfirmedAt: new Date() },
+      });
+      if (count === 0) {
+        const latest = await this.prisma.match.findUnique({ where: { id } });
+        if (!latest) {
+          throw new NotFoundException('Match not found.');
+        }
+        if (latest.status !== MatchStatus.FINISHED) {
+          throw new ConflictException(
+            'Only finished matches can have their result confirmed.',
+          );
+        }
+      }
+    }
+    return this.prisma.match.findUnique({
+      where: { id },
+      include: matchListInclude,
+    });
+  }
+
+  private async getPrimaryClubTeamId(): Promise<string> {
+    const team = await this.prisma.team.findFirst({
+      where: { isPrimaryClub: true },
+      select: { id: true },
+    });
+    if (!team) {
+      throw new ServiceUnavailableException(
+        'The primary club team has not been configured.',
+      );
+    }
+    return team.id;
+  }
+
+  private validateTeams(homeTeamId: string, awayTeamId: string): void {
+    if (homeTeamId === awayTeamId) {
+      throw new BadRequestException('A team cannot play against itself.');
+    }
   }
 
   private parsePositiveInteger(
@@ -135,5 +289,17 @@ export class MatchesService {
       throw new BadRequestException(`${field} must be a valid date.`);
     }
     return date;
+  }
+
+  private throwForWriteError(error: unknown): never {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2003') {
+        throw new ConflictException('The competition or team does not exist.');
+      }
+      if (error.code === 'P2025') {
+        throw new NotFoundException('Match not found.');
+      }
+    }
+    throw error;
   }
 }

@@ -1,4 +1,15 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { AdminJwtGuard } from '../../auth/admin-jwt.guard.js';
+import { CreateMatchDto, UpdateMatchDto } from './dto/match.dto.js';
 import { MatchesService } from './matches.service.js';
 
 @Controller('matches')
@@ -23,5 +34,39 @@ export class MatchesController {
   @Get(':id')
   findById(@Param('id') id: string) {
     return this.matchesService.findById(id);
+  }
+}
+
+@Controller('admin/matches')
+@UseGuards(AdminJwtGuard)
+export class AdminMatchesController {
+  constructor(private readonly matchesService: MatchesService) {}
+
+  @Get()
+  list(
+    @Query()
+    query: {
+      page?: string;
+      limit?: string;
+      competitionId?: string;
+      status?: string;
+    },
+  ) {
+    return this.matchesService.listAdmin(query);
+  }
+
+  @Post()
+  create(@Body() dto: CreateMatchDto) {
+    return this.matchesService.create(dto);
+  }
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() dto: UpdateMatchDto) {
+    return this.matchesService.update(id, dto);
+  }
+
+  @Patch(':id/confirm')
+  confirmResult(@Param('id') id: string) {
+    return this.matchesService.confirmResult(id);
   }
 }

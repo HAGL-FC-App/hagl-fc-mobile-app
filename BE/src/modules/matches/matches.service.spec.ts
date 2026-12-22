@@ -6,6 +6,7 @@ describe('MatchesService', () => {
   it('filters matches and includes public team and competition data', async () => {
     const findMany = vi.fn().mockResolvedValue([]);
     const prisma = {
+      team: { findFirst: vi.fn().mockResolvedValue({ id: 'hagl-team' }) },
       match: { findMany },
     } as unknown as PrismaService;
     const service = new MatchesService(prisma);
@@ -22,6 +23,7 @@ describe('MatchesService', () => {
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
+          OR: [{ homeTeamId: 'hagl-team' }, { awayTeamId: 'hagl-team' }],
           competitionId: 'competition-1',
           status: 'FINISHED',
           kickoffAt: {
@@ -42,6 +44,7 @@ describe('MatchesService', () => {
 
   it('rejects invalid filters', async () => {
     const prisma = {
+      team: { findFirst: vi.fn().mockResolvedValue({ id: 'hagl-team' }) },
       match: { findMany: vi.fn() },
     } as unknown as PrismaService;
     const service = new MatchesService(prisma);
@@ -56,8 +59,12 @@ describe('MatchesService', () => {
 
   it('returns match detail with events and lineups or reports not found', async () => {
     const match = { id: 'match-1', events: [], lineups: [] };
-    const findUnique = vi.fn().mockResolvedValueOnce(match).mockResolvedValueOnce(null);
+    const findUnique = vi
+      .fn()
+      .mockResolvedValueOnce(match)
+      .mockResolvedValueOnce(null);
     const prisma = {
+      team: { findFirst: vi.fn().mockResolvedValue({ id: 'hagl-team' }) },
       match: { findUnique },
     } as unknown as PrismaService;
     const service = new MatchesService(prisma);
@@ -65,7 +72,10 @@ describe('MatchesService', () => {
     await expect(service.findById('match-1')).resolves.toBe(match);
     expect(findUnique).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'match-1' },
+        where: {
+          id: 'match-1',
+          OR: [{ homeTeamId: 'hagl-team' }, { awayTeamId: 'hagl-team' }],
+        },
         include: expect.objectContaining({
           events: expect.any(Object),
           lineups: expect.any(Object),
@@ -74,6 +84,47 @@ describe('MatchesService', () => {
     );
     await expect(service.findById('missing')).rejects.toBeInstanceOf(
       NotFoundException,
+    );
+  });
+
+  it('requires a configured primary club before exposing matches', async () => {
+    const prisma = {
+      team: { findFirst: vi.fn().mockResolvedValue(null) },
+      match: { findMany: vi.fn() },
+    } as unknown as PrismaService;
+    const service = new MatchesService(prisma);
+
+    await expect(service.list({})).rejects.toThrow(
+      'The primary club team has not been configured.',
+    );
+  });
+
+  it('resets result confirmation whenever an admin edits the score', async () => {
+    const existing = {
+      id: 'match-1',
+      homeTeamId: 'hagl-team',
+      awayTeamId: 'rival-team',
+      homeScore: 1,
+      awayScore: 0,
+    };
+    const update = vi
+      .fn()
+      .mockResolvedValue({ ...existing, resultConfirmedAt: null });
+    const prisma = {
+      match: {
+        findUnique: vi.fn().mockResolvedValue(existing),
+        update,
+      },
+    } as unknown as PrismaService;
+    const service = new MatchesService(prisma);
+
+    await service.update('match-1', { homeScore: 2 });
+
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'match-1' },
+        data: { homeScore: 2, resultConfirmedAt: null },
+      }),
     );
   });
 });
