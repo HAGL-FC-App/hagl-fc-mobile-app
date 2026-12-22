@@ -1,4 +1,4 @@
-export type MatchStatus = 'UPCOMING' | 'LIVE' | 'FINISHED';
+export type MatchStatus = 'UPCOMING' | 'LIVE' | 'FINISHED' | 'POSTPONED' | 'CANCELLED';
 
 export interface MatchEvent {
   id: string;
@@ -6,7 +6,7 @@ export interface MatchEvent {
   type: 'GOAL' | 'YELLOW_CARD' | 'RED_CARD' | 'SUB' | 'VAR';
   playerName: string;
   assistBy?: string;
-  team: 'HOME' | 'AWAY';
+  team?: 'HOME' | 'AWAY';
 }
 
 export interface MatchLineupSlot {
