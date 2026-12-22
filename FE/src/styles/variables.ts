@@ -1,29 +1,34 @@
-// Design System: "Pleiku Athletic Pulse"
-// Luu y: Doi chieu chinh xac ma hex Navy HAGL tu file Figma cua nhom.
-
+// Design System: "Pleiku Athletic Pulse" — dong bo 100% theo mockup HAGL-APP
 export const COLORS = {
   primary: '#F59E0B',        // Gold #F59E0B
   primarySoft: '#FEF3C7',
-  primaryDark: '#D97706',
+  primaryWarm: '#FFFBEB',    // Nen kem am cho card CLB / Hero Match
+  primaryDark: '#B45309',    // Vang nau (text accent, avatar)
+  goldBrown: '#854D0E',      // Avatar & badge vang dam theo mockup
   secondary: '#0F2557',      // Navy HAGL
   secondaryLight: '#1E3A8A',
-  danger: '#DC2626',         // Red #DC2626
+  darkCard: '#1F242D',       // Nen toi cho Hero Match / Promo Banner / Membership Card
+  darkSurface: '#2B303B',
+  pitchGreen: '#15803D',     // San co chien thuat (Match Detail)
+  pitchLine: 'rgba(255,255,255,0.28)',
+  danger: '#DC2626',         // Red #DC2626 (Active tab, gia, CTA)
   dangerSoft: '#FEE2E2',
   success: '#16A34A',
   successSoft: '#DCFCE7',
   background: '#F8FAFC',     // Xam nhat
   surface: '#FFFFFF',        // Trang
-  textPrimary: '#0F172A',
+  surfaceMuted: '#F3F4F6',
+  textPrimary: '#111827',
   textSecondary: '#64748B',
   textOnDark: '#FFFFFF',
-  border: '#E2E8F0',
+  border: '#E5E7EB',
   skeleton: '#E2E8F0',
 };
 
 export const RADIUS = {
   card: 16,                  // Quy chuan 16px cho card chinh
   button: 12,
-  input: 10,
+  input: 12,
   pill: 999,
 };
 

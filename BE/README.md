@@ -56,20 +56,31 @@ API: `http://localhost:8000/api/v1`
 ## Cấu trúc
 
 ```text
-prisma/                 Schema và migrations
+prisma/                 Schema, migrations và seed.mjs (dữ liệu mẫu)
 src/
-├── auth/               Xác thực và phân quyền
-├── common/             Response và xử lý lỗi dùng chung
+├── auth/               Xác thực JWT, Refresh Token và phân quyền
+├── common/             Response chuẩn hóa và xử lý lỗi dùng chung
 ├── modules/
 │   ├── home/           Trang chủ
-│   ├── news/           Tin tức
-│   ├── matches/        Trận đấu, đội hình, sự kiện
-│   ├── competitions/   Đội bóng, giải đấu, bảng xếp hạng
-│   └── club/           Cầu thủ và nhân sự
+│   ├── news/           Tin tức & chuyên mục
+│   ├── matches/        Trận đấu, đội hình, sự kiện, xác nhận kết quả
+│   ├── competitions/   Đội bóng, giải đấu, bảng xếp hạng, phong độ
+│   ├── club/           Cầu thủ và ban huấn luyện
+│   ├── products/       Sản phẩm HAGL Store, phân loại & tồn kho
+│   ├── orders/         Đặt hàng, hủy đơn & quản lý đơn hàng
+│   └── users/          Hồ sơ cá nhân người dùng (/users/me)
 ├── prisma/             PrismaService dùng chung
 ├── app.module.ts
 └── main.ts
 test/                   E2E tests
+```
+
+## Nạp dữ liệu mẫu
+
+Sau khi tạo tài khoản Admin, chạy lệnh sau để nạp dữ liệu mẫu (Đội bóng HAGL `isPrimaryClub: true`, giải LPBank V.League 1, cầu thủ, ban huấn luyện, trận đấu, tin tức và sản phẩm HAGL Store):
+
+```powershell
+node prisma/seed.mjs
 ```
 
 ## Lệnh thường dùng

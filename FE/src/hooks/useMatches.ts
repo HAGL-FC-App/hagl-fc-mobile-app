@@ -1,6 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { matchService } from '../services/matchService';
 
+export function useHome() {
+  return useQuery({
+    queryKey: ['home'],
+    queryFn: matchService.getHome,
+  });
+}
+
 export function useMatches() {
   return useQuery({
     queryKey: ['matches'],

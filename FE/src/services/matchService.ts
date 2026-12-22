@@ -1,8 +1,19 @@
-import { Match, MatchEvent, NewsItem, StoryItem } from '../types/models';
-import { API_CONFIG, apiRequest } from './apiClient';
+import {
+  ClubOverview,
+  CompetitionSummary,
+  HomeData,
+  Match,
+  MatchEvent,
+  NewsItem,
+  StandingRow,
+  StoryItem,
+} from '../types/models';
+import { API_CONFIG, ApiError, apiRequest } from './apiClient';
 import { MOCK_MATCHES, MOCK_NEWS, MOCK_STORIES } from './mockDatabase';
 
-type Relation = string | { id?: string; name?: string; fullName?: string };
+type Relation =
+  | string
+  | { id?: string; name?: string; shortName?: string | null; fullName?: string; logo?: string | null; season?: string };
 
 interface ApiMatchEvent {
   id: string;
@@ -10,20 +21,26 @@ interface ApiMatchEvent {
   type?: string;
   minute: number | string;
   description?: string | null;
-  player?: { fullName?: string } | null;
-  relatedPlayer?: { fullName?: string } | null;
+  player?: { id?: string; fullName?: string; shirtNumber?: number } | null;
+  relatedPlayer?: { id?: string; fullName?: string; shirtNumber?: number } | null;
   teamId?: string;
+  team?: { id?: string; name?: string };
 }
 
 interface ApiLineup {
+  playerId?: string;
+  teamId?: string;
   shirtNumber?: number;
   position?: string;
+  formationPosition?: string | null;
   isStarting?: boolean;
-  player?: { fullName?: string };
+  player?: { id?: string; fullName?: string; shirtNumber?: number };
+  team?: { id?: string; name?: string };
 }
 
 interface ApiMatch {
   id: string;
+  competitionId?: string;
   homeTeam?: Relation;
   awayTeam?: Relation;
   homeTeamId?: string;
@@ -40,6 +57,8 @@ interface ApiMatch {
   matchMinute?: number | string | null;
   minute?: number | string | null;
   liveDataUpdatedAt?: string | null;
+  updatedAt?: string | null;
+  resultConfirmedAt?: string | null;
   isSimulation?: boolean;
   events?: ApiMatchEvent[];
   lineups?: ApiLineup[];
@@ -50,6 +69,7 @@ interface ApiMatch {
 interface ApiNews {
   id: string;
   title: string;
+  slug?: string;
   category?: string | { name?: string };
   publishedAt?: string | null;
   createdAt?: string;
@@ -59,15 +79,23 @@ interface ApiNews {
   sourceRef?: string | null;
 }
 
-interface ApiStory {
-  id: string;
-  title: string;
-  description?: string | null;
-  mediaUrl?: string | null;
-  imageUrl?: string | null;
-  videoUrl?: string | null;
-  mediaType?: 'IMAGE' | 'VIDEO';
-  publishedAt?: string;
+interface ApiHomeResponse {
+  latestMatch: ApiMatch | null;
+  upcomingMatches: ApiMatch[];
+  featuredNews: ApiNews[];
+}
+
+interface ApiClubOverviewResponse {
+  competition: CompetitionSummary;
+  updatedAt?: string | null;
+  club: {
+    standing: StandingRow;
+    form: Array<{ matchId: string; result: 'WIN' | 'DRAW' | 'LOSS' }>;
+    pointsToTopThree: number | null;
+  };
+  liveMatch: ApiMatch | null;
+  nextMatch: ApiMatch | null;
+  recentResults: ApiMatch[];
 }
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -75,6 +103,16 @@ const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 function relationName(value: Relation | undefined, fallback = ''): string {
   if (typeof value === 'string') return value;
   return value?.name ?? value?.fullName ?? fallback;
+}
+
+function relationId(value: Relation | undefined): string | undefined {
+  if (typeof value === 'object' && value !== null) return value.id;
+  return undefined;
+}
+
+function relationLogo(value: Relation | undefined): string | undefined {
+  if (typeof value === 'object' && value !== null && value.logo) return value.logo;
+  return undefined;
 }
 
 function normalizeStatus(status: string): Match['status'] {
@@ -103,46 +141,66 @@ function normalizeEvent(event: ApiMatchEvent, match: ApiMatch): MatchEvent {
       : rawType === 'YELLOW_CARD' || rawType === 'RED_CARD' || rawType === 'VAR'
         ? rawType
         : 'GOAL';
+
+  const eventTeamId = event.teamId ?? event.team?.id;
+  const homeId = match.homeTeamId ?? relationId(match.homeTeam);
+  const awayId = match.awayTeamId ?? relationId(match.awayTeam);
   const team =
-    event.teamId && event.teamId === match.awayTeamId
+    eventTeamId && awayId && eventTeamId === awayId
       ? 'AWAY'
-      : event.teamId && event.teamId === match.homeTeamId
+      : eventTeamId && homeId && eventTeamId === homeId
         ? 'HOME'
         : undefined;
+
+  const extraNote =
+    rawType === 'OWN_GOAL'
+      ? 'Phản lưới nhà'
+      : rawType === 'PENALTY'
+        ? 'Phạt đền'
+        : event.description ?? undefined;
 
   return {
     id: event.id,
     minute: String(event.minute),
     type,
-    playerName: event.player?.fullName ?? event.description ?? '',
+    playerName: event.player?.fullName ?? event.description ?? 'Cầu thủ',
     assistBy: event.relatedPlayer?.fullName ?? undefined,
     team,
+    description: extraNote,
   };
 }
 
-function normalizeMatch(match: ApiMatch): Match {
+export function normalizeMatch(match: ApiMatch): Match {
   const status = normalizeStatus(match.status);
   const lineups = match.lineups ?? [];
   const events = match.events ?? [];
+  const homeTeamId = match.homeTeamId ?? relationId(match.homeTeam);
+  const awayTeamId = match.awayTeamId ?? relationId(match.awayTeam);
+  const competitionObj = typeof match.competition === 'object' ? match.competition : undefined;
 
   return {
     id: match.id,
+    competitionId: match.competitionId ?? competitionObj?.id,
+    homeTeamId,
+    awayTeamId,
     homeTeam: relationName(match.homeTeam, 'Đội nhà'),
     awayTeam: relationName(match.awayTeam, 'Đội khách'),
-    competition: relationName(match.competition, match.competitionName),
-    round: match.round ?? '',
+    homeTeamLogo: relationLogo(match.homeTeam),
+    awayTeamLogo: relationLogo(match.awayTeam),
+    competition: relationName(match.competition, match.competitionName ?? 'Giải đấu'),
+    round: match.round ?? (competitionObj?.season ? `Mùa ${competitionObj.season}` : ''),
     date: match.kickoffAt ?? match.date ?? '',
-    venue: match.venue ?? '',
+    venue: match.venue ?? 'Đang cập nhật sân vận động',
     status,
-    homeScore: match.homeScore ?? undefined,
-    awayScore: match.awayScore ?? undefined,
+    homeScore: status === 'UPCOMING' ? undefined : (match.homeScore ?? undefined),
+    awayScore: status === 'UPCOMING' ? undefined : (match.awayScore ?? undefined),
     minute:
       match.matchMinute == null && match.minute == null
         ? undefined
         : String(match.matchMinute ?? match.minute),
-    lastUpdatedAt: match.liveDataUpdatedAt ?? undefined,
-    isSimulation:
-      match.isSimulation === true || (status === 'LIVE' && match.isSimulation !== false),
+    lastUpdatedAt: match.liveDataUpdatedAt ?? match.updatedAt ?? undefined,
+    resultConfirmedAt: match.resultConfirmedAt ?? undefined,
+    isSimulation: match.isSimulation === true,
     events: events.map((event) => normalizeEvent(event, match)),
     lineup: lineups.length
       ? {
@@ -150,27 +208,42 @@ function normalizeMatch(match: ApiMatch): Match {
           startingXI: lineups
             .filter((slot) => slot.isStarting)
             .map((slot) => ({
-              number: slot.shirtNumber ?? 0,
+              playerId: slot.playerId ?? slot.player?.id,
+              number: slot.shirtNumber ?? slot.player?.shirtNumber ?? 0,
               name: slot.player?.fullName ?? '',
-              role: slot.position ?? '',
+              role: slot.formationPosition ?? slot.position ?? '',
+              team:
+                slot.teamId && awayTeamId && slot.teamId === awayTeamId
+                  ? 'AWAY'
+                  : slot.teamId && homeTeamId && slot.teamId === homeTeamId
+                    ? 'HOME'
+                    : undefined,
             })),
           substitutes: lineups
             .filter((slot) => !slot.isStarting)
             .map((slot) => ({
-              number: slot.shirtNumber ?? 0,
+              playerId: slot.playerId ?? slot.player?.id,
+              number: slot.shirtNumber ?? slot.player?.shirtNumber ?? 0,
               name: slot.player?.fullName ?? '',
-              role: slot.position ?? '',
+              role: slot.formationPosition ?? slot.position ?? '',
+              team:
+                slot.teamId && awayTeamId && slot.teamId === awayTeamId
+                  ? 'AWAY'
+                  : slot.teamId && homeTeamId && slot.teamId === homeTeamId
+                    ? 'HOME'
+                    : undefined,
             })),
         }
       : undefined,
-    sourceRef: match.sourceRef ?? '',
+    sourceRef: match.sourceRef ?? 'Nguồn: HAGL FC / VPF',
   };
 }
 
-function normalizeNews(item: ApiNews): NewsItem {
+export function normalizeNews(item: ApiNews): NewsItem {
   return {
     id: item.id,
     title: item.title,
+    slug: item.slug,
     category: relationName(item.category, 'Tin tức'),
     publishedAt: item.publishedAt ?? item.createdAt ?? '',
     thumbnail: item.thumbnail ?? '',
@@ -196,22 +269,36 @@ function sortMatches(matches: Match[]): Match[] {
   });
 }
 
-function normalizeStory(item: ApiStory): StoryItem {
-  return {
-    id: item.id,
-    title: item.title,
-    description: item.description ?? '',
-    mediaUrl: item.mediaUrl ?? item.imageUrl ?? item.videoUrl ?? '',
-    publishedAt: item.publishedAt ?? '',
-    mediaType: item.mediaType ?? (item.videoUrl ? 'VIDEO' : 'IMAGE'),
-  };
+function toFormLetter(result: 'WIN' | 'DRAW' | 'LOSS'): 'W' | 'D' | 'L' {
+  if (result === 'WIN') return 'W';
+  if (result === 'DRAW') return 'D';
+  return 'L';
 }
 
 export const matchService = {
+  async getHome(): Promise<HomeData> {
+    if (!API_CONFIG.useMock) {
+      const data = await apiRequest<ApiHomeResponse>('/home');
+      return {
+        latestMatch: data.latestMatch ? normalizeMatch(data.latestMatch) : null,
+        upcomingMatches: (data.upcomingMatches ?? []).map(normalizeMatch),
+        featuredNews: (data.featuredNews ?? []).map(normalizeNews),
+      };
+    }
+    await delay(300);
+    const finished = MOCK_MATCHES.find((m) => m.status === 'FINISHED') ?? null;
+    const upcoming = MOCK_MATCHES.filter((m) => m.status === 'UPCOMING');
+    return {
+      latestMatch: finished,
+      upcomingMatches: upcoming,
+      featuredNews: MOCK_NEWS,
+    };
+  },
+
   async getMatches(): Promise<Match[]> {
     if (!API_CONFIG.useMock) {
       const matches = await apiRequest<ApiMatch[]>('/matches?page=1&limit=100');
-      return sortMatches(matches.map(normalizeMatch));
+      return sortMatches((matches ?? []).map(normalizeMatch));
     }
     await delay(400);
     return sortMatches(MOCK_MATCHES);
@@ -219,25 +306,87 @@ export const matchService = {
 
   async getMatchById(id: string): Promise<Match | undefined> {
     if (!API_CONFIG.useMock) {
-      const [match, lineups, events] = await Promise.all([
-        apiRequest<ApiMatch>(`/matches/${id}`),
-        apiRequest<ApiLineup[]>(`/matches/${id}/lineups`),
-        apiRequest<ApiMatchEvent[]>(`/matches/${id}/events`),
-      ]);
-      return normalizeMatch({
-        ...match,
-        lineups: match.lineups ?? lineups,
-        events: match.events ?? events,
-      });
+      // BE GET /matches/:id da include san events & lineups
+      const raw = await apiRequest<ApiMatch>(`/matches/${id}`);
+      const match = normalizeMatch(raw);
+
+      // Neu tran sap dien ra co competitionId, lay them phong do 5 tran tu club-overview cua BE
+      if (match.status === 'UPCOMING' && match.competitionId) {
+        try {
+          const overview = await apiRequest<ApiClubOverviewResponse>(
+            `/competitions/${match.competitionId}/club-overview`
+          );
+          if (overview?.club?.form?.length) {
+            const clubForm = overview.club.form.map((f) => toFormLetter(f.result));
+            match.recentForm = {
+              home: clubForm,
+              away: [],
+            };
+          }
+        } catch {
+          // Bo qua neu giai dau chua co du lieu club-overview
+        }
+      }
+
+      return match;
     }
     await delay(250);
     return MOCK_MATCHES.find((match) => match.id === id);
   },
 
+  async getCompetitions(): Promise<CompetitionSummary[]> {
+    if (!API_CONFIG.useMock) {
+      return apiRequest<CompetitionSummary[]>('/competitions');
+    }
+    await delay(200);
+    return [
+      {
+        id: 'comp-vleague-2425',
+        name: 'LPBank V.League 1',
+        season: '2024/25',
+        currentMatchday: 14,
+      },
+    ];
+  },
+
+  async getClubOverview(competitionId: string): Promise<ClubOverview | null> {
+    if (!API_CONFIG.useMock) {
+      try {
+        const res = await apiRequest<ApiClubOverviewResponse>(
+          `/competitions/${competitionId}/club-overview`
+        );
+        return {
+          competition: res.competition,
+          updatedAt: res.updatedAt ?? undefined,
+          club: res.club,
+          liveMatch: res.liveMatch ? normalizeMatch(res.liveMatch) : null,
+          nextMatch: res.nextMatch ? normalizeMatch(res.nextMatch) : null,
+          recentResults: (res.recentResults ?? []).map(normalizeMatch),
+        };
+      } catch (error) {
+        if (error instanceof ApiError && (error.status === 404 || error.status === 503)) {
+          return null;
+        }
+        throw error;
+      }
+    }
+    return null;
+  },
+
   async getStories(): Promise<StoryItem[]> {
     if (!API_CONFIG.useMock) {
-      const stories = await apiRequest<ApiStory[]>('/moments');
-      return stories.map(normalizeStory);
+      // BE hien chua co endpoint /moments; su dung featured news co anh lam Khoanh khac noi bat
+      const news = await apiRequest<ApiNews[]>('/home/featured-news').catch(() => []);
+      return (news ?? [])
+        .filter((item) => Boolean(item.thumbnail))
+        .map((item) => ({
+          id: `story-${item.id}`,
+          title: item.title,
+          description: item.summary ?? item.content ?? '',
+          mediaUrl: item.thumbnail ?? '',
+          publishedAt: item.publishedAt ?? item.createdAt ?? '',
+          mediaType: 'IMAGE' as const,
+        }));
     }
     await delay(250);
     return MOCK_STORIES;
@@ -245,8 +394,8 @@ export const matchService = {
 
   async getNews(): Promise<NewsItem[]> {
     if (!API_CONFIG.useMock) {
-      const news = await apiRequest<ApiNews[]>('/news');
-      return news.map(normalizeNews);
+      const news = await apiRequest<ApiNews[]>('/news?page=1&limit=20');
+      return (news ?? []).map(normalizeNews);
     }
     await delay(300);
     return MOCK_NEWS;

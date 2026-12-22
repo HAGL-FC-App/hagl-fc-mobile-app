@@ -1,6 +1,7 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Home, Calendar, ShoppingBag, Users, User as UserIcon } from 'lucide-react-native';
 
 import { HomeScreen } from '../pages/mobile/home/HomeScreen';
@@ -21,6 +22,7 @@ import { TeamScreen } from '../pages/mobile/team/TeamScreen';
 import { PlayerDetailScreen } from '../pages/mobile/team/PlayerDetailScreen';
 import { AccountScreen } from '../pages/mobile/account/AccountScreen';
 import { EditProfileScreen } from '../pages/mobile/account/EditProfileScreen';
+import { ChangePasswordScreen } from '../pages/mobile/account/ChangePasswordScreen';
 import { SettingsScreen } from '../pages/mobile/account/SettingsScreen';
 import { NotificationsScreen } from '../pages/mobile/account/NotificationsScreen';
 import { LoginScreen } from '../pages/mobile/account/LoginScreen';
@@ -31,18 +33,26 @@ const Stack = createNativeStackNavigator();
 
 // Quy tac 2.1: Thu tu 5 tab co dinh: Trang chu -> Tran dau -> Cua hang -> Doi tuyen -> Tai khoan
 function MainTabs() {
+  const insets = useSafeAreaInsets();
+  const bottomPad = Math.max(insets.bottom, 14);
+
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: COLORS.primary,
-        tabBarInactiveTintColor: '#94A3B8',
+        tabBarActiveTintColor: COLORS.danger,
+        tabBarInactiveTintColor: '#475569',
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '600',
+        },
         tabBarStyle: {
-          backgroundColor: COLORS.secondary,
-          borderTopColor: 'transparent',
-          height: 62,
-          paddingBottom: 8,
-          paddingTop: 6,
+          backgroundColor: COLORS.surface,
+          borderTopColor: COLORS.border,
+          borderTopWidth: 1,
+          height: 62 + bottomPad,
+          paddingBottom: bottomPad,
+          paddingTop: 8,
         },
       }}
     >
@@ -107,6 +117,7 @@ export const MobileRoutes: React.FC = () => {
       <Stack.Screen name="PaymentFailed" component={PaymentFailedScreen} />
       <Stack.Screen name="OrderDetail" component={OrderDetailScreen} />
       <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+      <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
       <Stack.Screen name="Settings" component={SettingsScreen} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="Login" component={LoginScreen} />

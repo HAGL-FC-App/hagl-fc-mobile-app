@@ -15,3 +15,10 @@ export function usePlayerDetail(playerId: string) {
     enabled: Boolean(playerId),
   });
 }
+
+export function useStaff() {
+  return useQuery({
+    queryKey: ['staff'],
+    queryFn: playerService.getStaff,
+  });
+}

@@ -7,18 +7,26 @@ export interface MatchEvent {
   playerName: string;
   assistBy?: string;
   team?: 'HOME' | 'AWAY';
+  description?: string;
 }
 
 export interface MatchLineupSlot {
+  playerId?: string;
   number: number;
   name: string;
   role: string;
+  team?: 'HOME' | 'AWAY';
 }
 
 export interface Match {
   id: string;
+  competitionId?: string;
+  homeTeamId?: string;
+  awayTeamId?: string;
   homeTeam: string;
   awayTeam: string;
+  homeTeamLogo?: string;
+  awayTeamLogo?: string;
   competition: string;
   round: string;
   date: string;
@@ -29,6 +37,7 @@ export interface Match {
   awayScore?: number;
   minute?: string;
   lastUpdatedAt?: string;
+  resultConfirmedAt?: string;
   isSimulation?: boolean;
   recentForm?: {
     home: ('W' | 'D' | 'L')[];
@@ -85,7 +94,59 @@ export interface Player {
     assists: number;
     minutes: number;
   };
-  status: 'ACTIVE' | 'INJURED';
+  status: 'ACTIVE' | 'INJURED' | 'SUSPENDED' | 'RETIRED';
+}
+
+export interface StaffMember {
+  id: string;
+  fullName: string;
+  role: string;
+  avatar?: string;
+  biography?: string;
+}
+
+export interface CompetitionSummary {
+  id: string;
+  name: string;
+  season: string;
+  logo?: string;
+  currentMatchday?: number;
+}
+
+export interface StandingRow {
+  rank: number;
+  id: string;
+  name: string;
+  shortName?: string;
+  logo?: string;
+  isPrimaryClub: boolean;
+  played: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  goalDifference: number;
+  points: number;
+}
+
+export interface ClubOverview {
+  competition: CompetitionSummary;
+  updatedAt?: string;
+  club: {
+    standing: StandingRow;
+    form: Array<{ matchId: string; result: 'WIN' | 'DRAW' | 'LOSS' }>;
+    pointsToTopThree: number | null;
+  };
+  liveMatch: Match | null;
+  nextMatch: Match | null;
+  recentResults: Match[];
+}
+
+export interface HomeData {
+  latestMatch: Match | null;
+  upcomingMatches: Match[];
+  featuredNews: NewsItem[];
 }
 
 export type ProductCategory = 'JERSEY' | 'TRAINING' | 'ACCESSORY';
@@ -158,6 +219,7 @@ export interface User {
   email: string;
   phone: string;
   avatar?: string;
+  role?: 'USER' | 'ADMIN';
   membershipLevel: 'GOLD' | 'SILVER' | 'STANDARD';
   membershipCode: string;
   points: number;
@@ -180,6 +242,7 @@ export interface StoryItem {
 export interface NewsItem {
   id: string;
   title: string;
+  slug?: string;
   category: string;
   publishedAt: string;
   thumbnail: string;

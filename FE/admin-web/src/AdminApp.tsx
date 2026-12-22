@@ -32,11 +32,28 @@ import {
 } from 'lucide-react';
 import type {
   ActivityLog,
+  AdminCompetition,
   AdminMatch,
   AdminMatchEvent,
   AdminMatchStatus,
+  AdminNews,
+  AdminNewsCategory,
+  AdminOrder,
+  AdminPlayer,
+  AdminProduct,
+  AdminProductCategory,
+  AdminStaff,
+  AdminTeam,
+  AdminUserSession,
 } from './services/adminApi';
-import { adminApi } from './services/adminApi';
+import {
+  adminApi,
+  getAdminAccessToken,
+  getStoredAdminUser,
+} from './services/adminApi';
+import { ContentManager } from './components/ContentManager';
+import { TeamManager } from './components/TeamManager';
+import { StoreManager } from './components/StoreManager';
 
 type AdminPage =
   | 'dashboard'
@@ -263,9 +280,28 @@ function ConfirmDialog({
 }
 
 export function AdminApp() {
+  const [adminUser, setAdminUser] = useState<AdminUserSession | null>(() =>
+    adminApi.isMockMode
+      ? { id: 'admin-mock', fullName: 'Nguyễn Minh Anh', email: 'admin@haglfc.vn', role: 'ADMIN' }
+      : getStoredAdminUser()
+  );
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [loginLoading, setLoginLoading] = useState(false);
+
   const [page, setPage] = useState<AdminPage>('dashboard');
   const [matches, setMatches] = useState<AdminMatch[]>([]);
   const [activities, setActivities] = useState<ActivityLog[]>([]);
+  const [newsList, setNewsList] = useState<AdminNews[]>([]);
+  const [newsCategories, setNewsCategories] = useState<AdminNewsCategory[]>([]);
+  const [players, setPlayers] = useState<AdminPlayer[]>([]);
+  const [staff, setStaff] = useState<AdminStaff[]>([]);
+  const [teams, setTeams] = useState<AdminTeam[]>([]);
+  const [competitions, setCompetitions] = useState<AdminCompetition[]>([]);
+  const [products, setProducts] = useState<AdminProduct[]>([]);
+  const [productCategories, setProductCategories] = useState<AdminProductCategory[]>([]);
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState('');
   const [online, setOnline] = useState(navigator.onLine);
@@ -301,37 +337,96 @@ export function AdminApp() {
   const [activityDateTo, setActivityDateTo] = useState('');
   const [toast, setToast] = useState('');
   const [showNotifications, setShowNotifications] = useState(false);
-  const [approvals, setApprovals] = useState(() =>
-    adminApi.isMockMode
-      ? [
-          { title: 'Thông báo hội viên tháng 12', author: 'Trần Thu Hà', category: 'Thông báo CLB' },
-          { title: 'HAGL chuẩn bị trước vòng 14', author: 'Lê Hoàng', category: 'Tin đội bóng' },
-        ]
-      : []
-  );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const isAuthenticated = adminApi.isMockMode || Boolean(adminUser && getAdminAccessToken());
 
   const refresh = async () => {
     setPageError('');
-    const [matchData, activityData] = await Promise.all([
+    const [
+      matchData,
+      activityData,
+      newsData,
+      categoryData,
+      playerData,
+      staffData,
+      teamData,
+      compData,
+      productData,
+      productCatData,
+      orderData,
+    ] = await Promise.all([
       adminApi.listMatches(),
       adminApi.listActivities(),
+      adminApi.listNews(),
+      adminApi.listNewsCategories(),
+      adminApi.listPlayers(),
+      adminApi.listStaff(),
+      adminApi.listTeams(),
+      adminApi.listCompetitions(),
+      adminApi.listProducts(),
+      adminApi.listProductCategories(),
+      adminApi.listOrders(),
     ]);
     setMatches(matchData);
     setActivities(activityData);
+    setNewsList(newsData);
+    setNewsCategories(categoryData);
+    setPlayers(playerData);
+    setStaff(staffData);
+    setTeams(teamData);
+    setCompetitions(compData);
+    setProducts(productData);
+    setProductCategories(productCatData);
+    setOrders(orderData);
   };
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      setLoading(false);
+      return;
+    }
     let active = true;
     const load = async () => {
+      setLoading(true);
       try {
-        const [matchData, activityData] = await Promise.all([
+        const [
+          matchData,
+          activityData,
+          newsData,
+          categoryData,
+          playerData,
+          staffData,
+          teamData,
+          compData,
+          productData,
+          productCatData,
+          orderData,
+        ] = await Promise.all([
           adminApi.listMatches(),
           adminApi.listActivities(),
+          adminApi.listNews(),
+          adminApi.listNewsCategories(),
+          adminApi.listPlayers(),
+          adminApi.listStaff(),
+          adminApi.listTeams(),
+          adminApi.listCompetitions(),
+          adminApi.listProducts(),
+          adminApi.listProductCategories(),
+          adminApi.listOrders(),
         ]);
         if (active) {
           setMatches(matchData);
           setActivities(activityData);
+          setNewsList(newsData);
+          setNewsCategories(categoryData);
+          setPlayers(playerData);
+          setStaff(staffData);
+          setTeams(teamData);
+          setCompetitions(compData);
+          setProducts(productData);
+          setProductCategories(productCatData);
+          setOrders(orderData);
         }
       } catch (error) {
         if (active) setPageError(messageFrom(error));
@@ -343,7 +438,45 @@ export function AdminApp() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [isAuthenticated]);
+
+  const handleAdminLogin = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!loginEmail.trim() || !loginPassword) {
+      setLoginError('Vui lòng nhập email và mật khẩu quản trị.');
+      return;
+    }
+    setLoginLoading(true);
+    setLoginError('');
+    try {
+      const user = await adminApi.login(loginEmail.trim(), loginPassword);
+      setAdminUser(user);
+      setLoginPassword('');
+    } catch (error) {
+      setLoginError(messageFrom(error));
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  const handleAdminLogout = async () => {
+    await adminApi.logout();
+    if (!adminApi.isMockMode) {
+      setAdminUser(null);
+    }
+  };
+
+  const openMatchDetail = async (match: AdminMatch) => {
+    setDetailTarget(match);
+    if (!adminApi.isMockMode) {
+      try {
+        const detailed = await adminApi.getMatchDetail(match.id);
+        setDetailTarget(detailed);
+      } catch {
+        // Keep list snapshot if detail fetch fails
+      }
+    }
+  };
 
   useEffect(() => {
     const onOnline = () => setOnline(true);
@@ -433,7 +566,6 @@ export function AdminApp() {
       ['homeTeam', 'Đội nhà'],
       ['awayTeam', 'Đội khách'],
       ['competition', 'Giải đấu'],
-      ['round', 'Vòng đấu'],
       ['date', 'Ngày thi đấu'],
       ['time', 'Giờ thi đấu'],
       ['venue', 'Sân vận động'],
@@ -460,8 +592,14 @@ export function AdminApp() {
     setSaving(true);
     try {
       const current = matchDialog === 'edit' ? detailTarget : null;
+      const selectedHome = teams.find((t) => t.name === form.homeTeam.trim());
+      const selectedAway = teams.find((t) => t.name === form.awayTeam.trim());
+      const selectedComp = competitions.find((c) => c.name === form.competition.trim());
       const saved: AdminMatch = {
         id: current?.id ?? `new-${Date.now()}`,
+        homeTeamId: selectedHome?.id ?? current?.homeTeamId,
+        awayTeamId: selectedAway?.id ?? current?.awayTeamId,
+        competitionId: selectedComp?.id ?? current?.competitionId,
         homeTeam: form.homeTeam.trim(),
         awayTeam: form.awayTeam.trim(),
         competition: form.competition.trim(),
@@ -594,6 +732,59 @@ export function AdminApp() {
   };
 
   const title = pageInfo[page];
+  const pendingNews = newsList.filter((item) => item.status === 'DRAFT');
+  const adminInitials = (adminUser?.fullName ?? 'MA')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(-2)
+    .map((word) => word[0]?.toUpperCase() ?? '')
+    .join('');
+
+  if (!isAuthenticated) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: '#0F172A',
+          padding: 20,
+        }}
+      >
+        <section className="modal-card" style={{ maxWidth: 420, width: '100%' }}>
+          <header className="modal-header">
+            <div>
+              <strong style={{ color: '#F59E0B', fontSize: 12 }}>HAGL FAN CLUB</strong>
+              <h2 style={{ marginTop: 4 }}>Đăng nhập Admin Portal</h2>
+            </div>
+          </header>
+          <form className="form-content" onSubmit={(e) => void handleAdminLogin(e)}>
+            <Field label="Email quản trị" required>
+              <input
+                type="email"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder="admin@haglfc.vn"
+              />
+            </Field>
+            <Field label="Mật khẩu" required>
+              <input
+                type="password"
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                placeholder="Nhập mật khẩu"
+              />
+            </Field>
+            {loginError ? <div className="inline-error">{loginError}</div> : null}
+            <button type="submit" className="button button-primary" disabled={loginLoading}>
+              {loginLoading ? 'Đang đăng nhập...' : 'Đăng nhập'}
+            </button>
+          </form>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="admin-shell">
@@ -629,9 +820,19 @@ export function AdminApp() {
             <div><strong>HAGL Fan Club</strong><span>Gói quản trị viên</span></div>
           </div>
           <div className="admin-profile">
-            <div className="avatar">MA</div>
-            <div className="profile-copy"><strong>Nguyễn Minh Anh</strong><span>Super Admin</span></div>
-            <button className="icon-button profile-menu" aria-label="Tùy chọn tài khoản"><LogOut size={16} /></button>
+            <div className="avatar">{adminInitials || 'AD'}</div>
+            <div className="profile-copy">
+              <strong>{adminUser?.fullName ?? 'Admin HAGL'}</strong>
+              <span>Super Admin</span>
+            </div>
+            <button
+              className="icon-button profile-menu"
+              aria-label="Đăng xuất"
+              title="Đăng xuất"
+              onClick={() => void handleAdminLogout()}
+            >
+              <LogOut size={16} />
+            </button>
           </div>
         </div>
       </aside>
@@ -724,21 +925,39 @@ export function AdminApp() {
               loading={loading}
               isMockMode={adminApi.isMockMode}
               matches={matches}
-              approvals={approvals}
+              newsCount={newsList.length}
+              playersCount={players.length}
+              productsCount={products.length}
+              approvals={pendingNews}
               onNavigate={goTo}
-              onApprove={(title) => {
+              onApprove={async (item) => {
                 if (!online) {
                   setPageError('Không có kết nối Internet. Nội dung chưa được duyệt.');
                   return;
                 }
-                setApprovals((items) => items.filter((item) => item.title !== title));
-                showToast('Đã duyệt nội dung.');
+                try {
+                  await adminApi.setNewsPublished(item, true);
+                  await refresh();
+                  showToast('Đã duyệt và xuất bản bài viết.');
+                } catch (error) {
+                  setPageError(messageFrom(error));
+                }
               }}
-              onOpenMatch={setDetailTarget}
+              onOpenMatch={(match) => void openMatchDetail(match)}
               onRetry={() => {
                 setLoading(true);
                 void refresh().catch((error) => setPageError(messageFrom(error))).finally(() => setLoading(false));
               }}
+            />
+          ) : null}
+          {page === 'content' ? (
+            <ContentManager
+              news={newsList}
+              categories={newsCategories}
+              loading={loading}
+              online={online}
+              onReload={refresh}
+              onToast={showToast}
             />
           ) : null}
           {page === 'matches' ? (
@@ -749,10 +968,21 @@ export function AdminApp() {
               onSearch={setSearch}
               statusFilter={statusFilter}
               onStatusChange={setStatusFilter}
-              onOpen={setDetailTarget}
+              onOpen={(match) => void openMatchDetail(match)}
               onEdit={(match) => { setDetailTarget(match); openMatchForm('edit', match); }}
               onDelete={requestDelete}
               onCreate={() => openMatchForm('create')}
+            />
+          ) : null}
+          {page === 'lineups' ? (
+            <TeamManager
+              players={players}
+              staff={staff}
+              matches={matches}
+              loading={loading}
+              online={online}
+              onReload={refresh}
+              onToast={showToast}
             />
           ) : null}
           {page === 'activity' ? (
@@ -772,7 +1002,18 @@ export function AdminApp() {
               onOpen={setActivityDetail}
             />
           ) : null}
-          {page === 'content' || page === 'lineups' || page === 'store' || page === 'settings' ? (
+          {page === 'store' ? (
+            <StoreManager
+              products={products}
+              categories={productCategories}
+              orders={orders}
+              loading={loading}
+              online={online}
+              onReload={refresh}
+              onToast={showToast}
+            />
+          ) : null}
+          {page === 'settings' ? (
             <ModulePlaceholder page={page} onMatches={() => goTo('matches')} />
           ) : null}
         </main>
@@ -787,13 +1028,40 @@ export function AdminApp() {
           <form className="form-content" onSubmit={(event) => void submitMatch(event)} noValidate>
             <div className="form-grid">
               <Field label="Đội nhà" required error={formErrors.homeTeam}>
-                <input value={form.homeTeam} onChange={(event) => setForm({ ...form, homeTeam: event.target.value })} placeholder="Ví dụ: Hoàng Anh Gia Lai" />
+                {teams.length > 0 ? (
+                  <select value={form.homeTeam} onChange={(event) => setForm({ ...form, homeTeam: event.target.value })}>
+                    <option value="">-- Chọn đội nhà --</option>
+                    {teams.map((team) => (
+                      <option key={team.id} value={team.name}>{team.name}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input value={form.homeTeam} onChange={(event) => setForm({ ...form, homeTeam: event.target.value })} placeholder="Ví dụ: Hoàng Anh Gia Lai" />
+                )}
               </Field>
               <Field label="Đội khách" required error={formErrors.awayTeam}>
-                <input value={form.awayTeam} onChange={(event) => setForm({ ...form, awayTeam: event.target.value })} placeholder="Tên đội khách" />
+                {teams.length > 0 ? (
+                  <select value={form.awayTeam} onChange={(event) => setForm({ ...form, awayTeam: event.target.value })}>
+                    <option value="">-- Chọn đội khách --</option>
+                    {teams.map((team) => (
+                      <option key={team.id} value={team.name}>{team.name}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input value={form.awayTeam} onChange={(event) => setForm({ ...form, awayTeam: event.target.value })} placeholder="Tên đội khách" />
+                )}
               </Field>
               <Field label="Giải đấu" required error={formErrors.competition}>
-                <input value={form.competition} onChange={(event) => setForm({ ...form, competition: event.target.value })} placeholder="LPBank V.League 1" />
+                {competitions.length > 0 ? (
+                  <select value={form.competition} onChange={(event) => setForm({ ...form, competition: event.target.value })}>
+                    <option value="">-- Chọn giải đấu --</option>
+                    {competitions.map((comp) => (
+                      <option key={comp.id} value={comp.name}>{comp.name} ({comp.season})</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input value={form.competition} onChange={(event) => setForm({ ...form, competition: event.target.value })} placeholder="LPBank V.League 1" />
+                )}
               </Field>
               <Field label="Vòng đấu" required error={formErrors.round}>
                 <input value={form.round} onChange={(event) => setForm({ ...form, round: event.target.value })} placeholder="Vòng 14" />
@@ -972,6 +1240,9 @@ function Dashboard({
   loading,
   isMockMode,
   matches,
+  newsCount,
+  playersCount,
+  productsCount,
   approvals,
   onNavigate,
   onApprove,
@@ -981,18 +1252,21 @@ function Dashboard({
   loading: boolean;
   isMockMode: boolean;
   matches: AdminMatch[];
-  approvals: { title: string; author: string; category: string }[];
+  newsCount: number;
+  playersCount: number;
+  productsCount: number;
+  approvals: AdminNews[];
   onNavigate: (page: AdminPage) => void;
-  onApprove: (title: string) => void;
+  onApprove: (item: AdminNews) => Promise<void>;
   onOpenMatch: (match: AdminMatch) => void;
   onRetry: () => void;
 }) {
   const liveMatch = matches.find((match) => match.status === 'LIVE' && !match.isSimulation);
   const metrics = [
-    { label: 'Bài viết & Story', value: isMockMode ? '24' : '—', change: isMockMode ? '+12%' : 'Chưa có API', icon: <FileText size={19} />, color: 'blue', page: 'content' as AdminPage },
+    { label: 'Bài viết & Story', value: String(newsCount), change: isMockMode ? 'Mock' : 'Từ hệ thống', icon: <FileText size={19} />, color: 'blue', page: 'content' as AdminPage },
     { label: 'Trận đấu', value: String(matches.length), change: isMockMode ? 'Mùa giải 2026' : 'Từ hệ thống', icon: <CalendarDays size={19} />, color: 'gold', page: 'matches' as AdminPage },
-    { label: 'Cầu thủ & đội hình', value: isMockMode ? '28' : '—', change: isMockMode ? 'Đội hình chính' : 'Chưa có API', icon: <UsersRound size={19} />, color: 'green', page: 'lineups' as AdminPage },
-    { label: 'Doanh số Store', value: isMockMode ? '48,5M' : '—', change: isMockMode ? '+8,4%' : 'Chưa có API', icon: <ShoppingBag size={19} />, color: 'violet', page: 'store' as AdminPage },
+    { label: 'Cầu thủ & đội hình', value: String(playersCount), change: 'Đội hình chính', icon: <UsersRound size={19} />, color: 'green', page: 'lineups' as AdminPage },
+    { label: 'Sản phẩm Store', value: String(productsCount), change: 'Từ hệ thống', icon: <ShoppingBag size={19} />, color: 'violet', page: 'store' as AdminPage },
   ];
 
   return (
@@ -1058,18 +1332,16 @@ function Dashboard({
         {loading ? <SkeletonRows count={3} /> : approvals.length ? (
           <div className="approval-list">
             {approvals.map((item) => (
-              <div className="approval-row" key={item.title}>
+              <div className="approval-row" key={item.id}>
                 <div className="article-thumb"><FileText size={18} /></div>
-                <div className="approval-copy"><strong>{item.title}</strong><span>{item.author} · {item.category}</span></div>
+                <div className="approval-copy"><strong>{item.title}</strong><span>{item.authorName} · {item.categoryName}</span></div>
                 <span className="pending-badge">Chờ duyệt</span>
-                <button className="button button-outline button-small" onClick={() => onApprove(item.title)}>Duyệt</button>
+                <button className="button button-outline button-small" onClick={() => void onApprove(item)}>Duyệt</button>
               </div>
             ))}
           </div>
-        ) : isMockMode ? (
-          <EmptyNotice icon={<CircleCheck size={22} />} title="Không có nội dung chờ duyệt" description="Các bài viết mới sẽ được hiển thị tại đây." />
         ) : (
-          <EmptyNotice icon={<FileText size={22} />} title="Chưa có dữ liệu nội dung" description="Backend chưa cung cấp danh sách nội dung chờ duyệt." />
+          <EmptyNotice icon={<CircleCheck size={22} />} title="Không có nội dung chờ duyệt" description="Các bài viết nháp mới sẽ được hiển thị tại đây." />
         )}
       </section>
 

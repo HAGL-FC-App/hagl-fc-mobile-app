@@ -6,9 +6,11 @@ import { User } from '../types/models';
 interface AuthState {
   user: User | null;
   token: string | null;
+  refreshToken: string | null;
   followedPlayerIds: string[];
   votedMvpPlayerIds: string[];
-  setSession: (user: User, token: string) => void;
+  setSession: (user: User, token: string, refreshToken?: string | null) => void;
+  updateTokens: (token: string, refreshToken?: string | null) => void;
   updateUser: (partial: Partial<User>) => void;
   toggleFollowPlayer: (playerId: string) => void;
   voteMvpPlayer: (playerId: string) => void;
@@ -20,9 +22,16 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       user: null,
       token: null,
+      refreshToken: null,
       followedPlayerIds: [],
       votedMvpPlayerIds: [],
-      setSession: (user, token) => set({ user, token }),
+      setSession: (user, token, refreshToken = null) =>
+        set({ user, token, refreshToken }),
+      updateTokens: (token, refreshToken) =>
+        set((state) => ({
+          token,
+          refreshToken: refreshToken !== undefined ? refreshToken : state.refreshToken,
+        })),
       updateUser: (partial) =>
         set((state) => ({
           user: state.user ? { ...state.user, ...partial } : null,
@@ -39,7 +48,7 @@ export const useAuthStore = create<AuthState>()(
             ? state.votedMvpPlayerIds
             : [...state.votedMvpPlayerIds, playerId],
         })),
-      logout: () => set({ user: null, token: null }),
+      logout: () => set({ user: null, token: null, refreshToken: null }),
     }),
     {
       name: 'hagl-mobile-auth',

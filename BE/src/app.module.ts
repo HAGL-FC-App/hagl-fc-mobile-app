@@ -9,6 +9,9 @@ import { MatchesModule } from './modules/matches/matches.module.js';
 import { CompetitionsModule } from './modules/competitions/competitions.module.js';
 import { ClubModule } from './modules/club/club.module.js';
 import { HomeModule } from './modules/home/home.module.js';
+import { ProductsModule } from './modules/products/products.module.js';
+import { OrdersModule } from './modules/orders/orders.module.js';
+import { UsersModule } from './modules/users/users.module.js';
 
 @Module({
   imports: [
@@ -20,6 +23,9 @@ import { HomeModule } from './modules/home/home.module.js';
     CompetitionsModule,
     ClubModule,
     HomeModule,
+    ProductsModule,
+    OrdersModule,
+    UsersModule,
   ],
   controllers: [AppController],
   providers: [AppService],

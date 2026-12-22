@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Calendar, Clock, Heart, MapPin, Shield, Trophy, Zap } from 'lucide-react-native';
 import { MobileStackLayout } from '../../../layouts/MobileStackLayout';
 import { Skeleton } from '../../../components/common/Skeleton';
 import { EmptyState } from '../../../components/common/EmptyState';
@@ -10,7 +11,7 @@ import { useNotificationStore } from '../../../store/notificationStore';
 import { COLORS, RADIUS, SPACING } from '../../../styles/variables';
 import { TYPOGRAPHY } from '../../../styles/typography';
 
-// Quy chuan 3.7: Header phai hien thi chinh xac "Hồ Sơ Cầu Thủ"
+// Quy chuan 3.7 & Page 5 Mockup: Header phai hien thi chinh xac "Hồ Sơ Cầu Thủ"
 export const PlayerDetailScreen: React.FC<{ route: any; navigation: any }> = ({
   route,
   navigation,
@@ -62,71 +63,181 @@ export const PlayerDetailScreen: React.FC<{ route: any; navigation: any }> = ({
         />
       ) : (
         <ScrollView contentContainerStyle={styles.container}>
-          <View style={styles.hero}>
-            <Image source={{ uri: player.avatar }} style={styles.avatar} />
-            {player.isCaptain ? (
-              <Text style={[TYPOGRAPHY.caption, { color: COLORS.primaryDark, marginTop: 8 }]}>
-                ĐỘI TRƯỞNG (CAPTAIN)
-              </Text>
-            ) : null}
-            <Text style={[TYPOGRAPHY.h2, { marginTop: 4 }]}>
-              #{player.shirtNumber} {player.name}
-            </Text>
-            <Text style={TYPOGRAPHY.caption}>
-              {player.positionLabel} • {player.nationality}
-            </Text>
-            <Button
-              title={isFollowed ? 'Đang theo dõi' : 'Theo dõi'}
-              variant={isFollowed ? 'secondary' : 'outline'}
-              onPress={handleFollow}
-              style={{ marginTop: 12, minWidth: 150 }}
-            />
-          </View>
+          {/* Dark Hero Card theo Page 5 mockup */}
+          <View style={styles.heroCard}>
+            <View style={styles.heroTop}>
+              {player.isCaptain ? (
+                <View style={styles.captainPill}>
+                  <Text style={styles.captainPillText}>★ ĐỘI TRƯỞNG (CAPTAIN)</Text>
+                </View>
+              ) : (
+                <View style={styles.clubPill}>
+                  <Text style={styles.clubPillText}>HAGL FC • #{player.shirtNumber}</Text>
+                </View>
+              )}
+              <TouchableOpacity
+                style={[styles.followBtn, isFollowed && styles.followBtnActive]}
+                onPress={handleFollow}
+              >
+                <Heart
+                  size={14}
+                  color={isFollowed ? COLORS.textPrimary : '#FFFFFF'}
+                  fill={isFollowed ? COLORS.textPrimary : 'transparent'}
+                />
+                <Text
+                  style={[
+                    styles.followText,
+                    isFollowed && { color: COLORS.textPrimary },
+                  ]}
+                >
+                  {isFollowed ? 'Đang theo dõi' : 'Theo dõi'}
+                </Text>
+              </TouchableOpacity>
+            </View>
 
-          {player.statistics ? (
-            <View style={styles.card}>
-              <Text style={TYPOGRAPHY.h3}>Thống kê thi đấu</Text>
-              <View style={styles.statsRow}>
-                <View style={styles.statBox}>
-                  <Text style={TYPOGRAPHY.h2}>{player.statistics.matches}</Text>
-                  <Text style={TYPOGRAPHY.caption}>Trận</Text>
-                </View>
-                <View style={styles.statBox}>
-                  <Text style={TYPOGRAPHY.h2}>{player.statistics.goals}</Text>
-                  <Text style={TYPOGRAPHY.caption}>Bàn thắng</Text>
-                </View>
-                <View style={styles.statBox}>
-                  <Text style={TYPOGRAPHY.h2}>{player.statistics.assists}</Text>
-                  <Text style={TYPOGRAPHY.caption}>Kiến tạo</Text>
-                </View>
-                <View style={styles.statBox}>
-                  <Text style={TYPOGRAPHY.h2}>{player.statistics.minutes}'</Text>
-                  <Text style={TYPOGRAPHY.caption}>Số phút</Text>
+            <View style={styles.heroBody}>
+              <View style={styles.portraitWrap}>
+                <Image source={{ uri: player.avatar }} style={styles.portrait} />
+                <View style={styles.portraitNum}>
+                  <Text style={styles.portraitNumText}>#{player.shirtNumber}</Text>
                 </View>
               </View>
+              <View style={{ flex: 1 }}>
+                <View style={styles.natPill}>
+                  <Text style={styles.natPillText}>{player.nationality}</Text>
+                </View>
+                <Text style={styles.heroName}>{player.name}</Text>
+                <Text style={styles.heroPos}>
+                  ⚽ {player.positionLabel} ({player.position})
+                </Text>
+                <Text style={styles.heroMeta}>HAGL FC • LPBank V.League 1</Text>
+              </View>
             </View>
+          </View>
+
+          {/* Thong ke V-League Grid 2x2 theo Page 5 mockup */}
+          {player.statistics ? (
+            <>
+              <View style={styles.sectionTitleRow}>
+                <View style={styles.goldBar} />
+                <Text style={[TYPOGRAPHY.h3, { flex: 1 }]}>Thống kê V-League 2024/25</Text>
+                <View style={styles.seasonTag}>
+                  <Text style={TYPOGRAPHY.caption}>Mùa giải hiện tại</Text>
+                </View>
+              </View>
+
+              <View style={styles.statsGrid}>
+                <View style={styles.statCard}>
+                  <View style={styles.statTop}>
+                    <Text style={TYPOGRAPHY.caption}>Số trận ra sân</Text>
+                    <View style={styles.statIconBox}>
+                      <Calendar size={14} color={COLORS.primaryDark} />
+                    </View>
+                  </View>
+                  <Text style={styles.statValue}>
+                    {player.statistics.matches} <Text style={styles.statUnit}>trận</Text>
+                  </Text>
+                </View>
+
+                <View style={styles.statCard}>
+                  <View style={styles.statTop}>
+                    <Text style={TYPOGRAPHY.caption}>Bàn thắng</Text>
+                    <View style={[styles.statIconBox, { backgroundColor: COLORS.primarySoft }]}>
+                      <Trophy size={14} color={COLORS.primaryDark} />
+                    </View>
+                  </View>
+                  <Text style={[styles.statValue, { color: COLORS.primaryDark }]}>
+                    {player.statistics.goals} <Text style={styles.statUnit}>bàn</Text>
+                  </Text>
+                </View>
+
+                <View style={styles.statCard}>
+                  <View style={styles.statTop}>
+                    <Text style={TYPOGRAPHY.caption}>Kiến tạo</Text>
+                    <View style={[styles.statIconBox, { backgroundColor: COLORS.dangerSoft }]}>
+                      <Zap size={14} color={COLORS.danger} />
+                    </View>
+                  </View>
+                  <Text style={[styles.statValue, { color: COLORS.danger }]}>
+                    {player.statistics.assists} <Text style={styles.statUnit}>đường chuyền</Text>
+                  </Text>
+                </View>
+
+                <View style={styles.statCard}>
+                  <View style={styles.statTop}>
+                    <Text style={TYPOGRAPHY.caption}>Số phút thi đấu</Text>
+                    <View style={styles.statIconBox}>
+                      <Clock size={14} color={COLORS.textSecondary} />
+                    </View>
+                  </View>
+                  <Text style={styles.statValue}>
+                    {player.statistics.minutes}' <Text style={styles.statUnit}>phút</Text>
+                  </Text>
+                </View>
+              </View>
+            </>
           ) : null}
 
-          <View style={styles.card}>
+          {/* Thong tin ca nhan theo Page 5 mockup */}
+          <View style={styles.sectionTitleRow}>
+            <View style={styles.goldBar} />
             <Text style={TYPOGRAPHY.h3}>Thông tin cá nhân</Text>
-            <Text style={[TYPOGRAPHY.body, styles.line]}>Ngày sinh: {player.dateOfBirth}</Text>
+          </View>
+          <View style={styles.card}>
+            <View style={styles.infoLine}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Calendar size={15} color={COLORS.primaryDark} />
+                <Text style={TYPOGRAPHY.caption}>Ngày sinh</Text>
+              </View>
+              <Text style={styles.infoVal}>{player.dateOfBirth}</Text>
+            </View>
             {player.hometown ? (
-              <Text style={[TYPOGRAPHY.body, styles.line]}>Quê quán: {player.hometown}</Text>
+              <View style={styles.infoLine}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <MapPin size={15} color={COLORS.primaryDark} />
+                  <Text style={TYPOGRAPHY.caption}>Quê quán</Text>
+                </View>
+                <Text style={styles.infoVal}>{player.hometown}</Text>
+              </View>
             ) : null}
-            {player.height ? (
-              <Text style={[TYPOGRAPHY.body, styles.line]}>Chiều cao: {player.height}</Text>
+
+            {player.height || player.weight ? (
+              <View style={styles.hwRow}>
+                {player.height ? (
+                  <View style={styles.hwBox}>
+                    <Text style={TYPOGRAPHY.caption}>Chiều cao</Text>
+                    <Text style={styles.hwVal}>{player.height}</Text>
+                  </View>
+                ) : null}
+                {player.weight ? (
+                  <View style={styles.hwBox}>
+                    <Text style={TYPOGRAPHY.caption}>Cân nặng</Text>
+                    <Text style={styles.hwVal}>{player.weight}</Text>
+                  </View>
+                ) : null}
+              </View>
             ) : null}
-            {player.weight ? (
-              <Text style={[TYPOGRAPHY.body, styles.line]}>Cân nặng: {player.weight}</Text>
-            ) : null}
+
             {player.preferredFoot ? (
-              <Text style={[TYPOGRAPHY.body, styles.line]}>Chân thuận: {player.preferredFoot}</Text>
+              <View style={[styles.infoLine, { borderBottomWidth: 0 }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Shield size={15} color={COLORS.primaryDark} />
+                  <Text style={TYPOGRAPHY.caption}>Chân thuận</Text>
+                </View>
+                <View style={styles.footPill}>
+                  <Text style={styles.footPillText}>{player.preferredFoot}</Text>
+                </View>
+              </View>
             ) : null}
           </View>
 
-          <View style={styles.card}>
+          {/* Gioi thieu ngan */}
+          <View style={styles.sectionTitleRow}>
+            <View style={styles.goldBar} />
             <Text style={TYPOGRAPHY.h3}>Giới thiệu ngắn</Text>
-            <Text style={[TYPOGRAPHY.body, { marginTop: 6, lineHeight: 21 }]}>
+          </View>
+          <View style={styles.card}>
+            <Text style={[TYPOGRAPHY.body, { lineHeight: 22, color: COLORS.textSecondary }]}>
               {player.biography}
             </Text>
           </View>
@@ -135,12 +246,18 @@ export const PlayerDetailScreen: React.FC<{ route: any; navigation: any }> = ({
             title={
               hasVotedMvp
                 ? 'Đã bình chọn Cầu thủ xuất sắc nhất (MVP)'
-                : 'Bình chọn Cầu thủ xuất sắc nhất (MVP)'
+                : '🏆 Bình chọn Cầu thủ xuất sắc nhất (MVP)'
             }
             variant={hasVotedMvp ? 'secondary' : 'primary'}
             disabled={hasVotedMvp}
             onPress={handleVoteMvp}
           />
+          {player.mvpVotes ? (
+            <Text style={[TYPOGRAPHY.caption, { textAlign: 'center', marginTop: 8 }]}>
+              {(player.mvpVotes + (hasVotedMvp ? 1 : 0)).toLocaleString('vi-VN')} người hâm mộ đã
+              bình chọn cho {player.name}
+            </Text>
+          ) : null}
         </ScrollView>
       )}
     </MobileStackLayout>
@@ -149,29 +266,142 @@ export const PlayerDetailScreen: React.FC<{ route: any; navigation: any }> = ({
 
 const styles = StyleSheet.create({
   container: { padding: SPACING.md, paddingBottom: SPACING.xl },
-  hero: {
+  heroCard: {
+    backgroundColor: COLORS.darkCard,
+    borderRadius: RADIUS.card,
+    padding: SPACING.md,
+    marginBottom: SPACING.lg,
+  },
+  heroTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: 14,
+  },
+  captainPill: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
+  },
+  captainPillText: { fontSize: 10, fontWeight: '800', color: COLORS.textPrimary },
+  clubPill: {
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
+  },
+  clubPillText: { fontSize: 10, fontWeight: '700', color: COLORS.primary },
+  followBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: RADIUS.pill,
+  },
+  followBtnActive: { backgroundColor: COLORS.primary },
+  followText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  heroBody: { flexDirection: 'row', gap: 14, alignItems: 'center' },
+  portraitWrap: { position: 'relative' },
+  portrait: { width: 102, height: 122, borderRadius: 14, backgroundColor: COLORS.darkSurface },
+  portraitNum: {
+    position: 'absolute',
+    left: 6,
+    bottom: 6,
+    backgroundColor: 'rgba(15,23,42,0.85)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  portraitNumText: { color: COLORS.primary, fontWeight: '800', fontSize: 12 },
+  natPill: {
+    alignSelf: 'flex-start',
+    backgroundColor: COLORS.danger,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: RADIUS.pill,
+    marginBottom: 6,
+  },
+  natPillText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
+  heroName: { color: '#FFFFFF', fontSize: 21, fontWeight: '800' },
+  heroPos: { color: COLORS.primary, fontSize: 13, fontWeight: '700', marginTop: 4 },
+  heroMeta: { color: '#94A3B8', fontSize: 11, marginTop: 6 },
+
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 10,
+  },
+  goldBar: { width: 4, height: 18, borderRadius: 2, backgroundColor: COLORS.primary },
+  seasonTag: {
+    backgroundColor: COLORS.surfaceMuted,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.pill,
+  },
+  statsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginBottom: SPACING.lg,
+  },
+  statCard: {
+    width: '48%',
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.card,
-    padding: SPACING.lg,
+    padding: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
-    marginBottom: SPACING.md,
   },
-  avatar: { width: 120, height: 120, borderRadius: 60 },
+  statTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  statIconBox: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: COLORS.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statValue: { fontSize: 22, fontWeight: '800', color: COLORS.textPrimary },
+  statUnit: { fontSize: 12, fontWeight: '500', color: COLORS.textSecondary },
   card: {
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.card,
     padding: SPACING.md,
     borderWidth: 1,
     borderColor: COLORS.border,
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.lg,
   },
-  statsRow: {
+  infoLine: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 12,
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
   },
-  statBox: { alignItems: 'center', flex: 1 },
-  line: { marginTop: 6 },
+  infoVal: { fontWeight: '700', color: COLORS.textPrimary, fontSize: 13 },
+  hwRow: { flexDirection: 'row', gap: 10, marginVertical: 10 },
+  hwBox: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    borderRadius: 12,
+    padding: 12,
+  },
+  hwVal: { fontWeight: '800', fontSize: 15, color: COLORS.textPrimary, marginTop: 4 },
+  footPill: {
+    backgroundColor: COLORS.primarySoft,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.pill,
+  },
+  footPillText: { color: COLORS.primaryDark, fontWeight: '700', fontSize: 12 },
 });

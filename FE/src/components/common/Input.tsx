@@ -1,5 +1,13 @@
-import React from 'react';
-import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import React, { useState } from 'react';
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  TextInputProps,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Eye, EyeOff } from 'lucide-react-native';
 import { COLORS, RADIUS, SPACING } from '../../styles/variables';
 import { TYPOGRAPHY } from '../../styles/typography';
 
@@ -8,15 +16,40 @@ interface InputProps extends TextInputProps {
   error?: string;
 }
 
-export const Input: React.FC<InputProps> = ({ label, error, style, ...rest }) => {
+export const Input: React.FC<InputProps> = ({
+  label,
+  error,
+  style,
+  secureTextEntry,
+  ...rest
+}) => {
+  const [hidden, setHidden] = useState(Boolean(secureTextEntry));
+  const isPasswordField = Boolean(secureTextEntry);
+
   return (
     <View style={styles.container}>
       <Text style={[TYPOGRAPHY.caption, styles.label]}>{label}</Text>
-      <TextInput
-        placeholderTextColor={COLORS.textSecondary}
-        style={[styles.input, error ? styles.inputError : null, style]}
-        {...rest}
-      />
+      <View style={[styles.inputWrap, error ? styles.inputError : null]}>
+        <TextInput
+          placeholderTextColor={COLORS.textSecondary}
+          secureTextEntry={isPasswordField ? hidden : false}
+          style={[styles.input, style]}
+          {...rest}
+        />
+        {isPasswordField ? (
+          <TouchableOpacity
+            onPress={() => setHidden((prev) => !prev)}
+            style={styles.eyeBtn}
+            accessibilityLabel={hidden ? 'Hiện mật khẩu' : 'Ẩn mật khẩu'}
+          >
+            {hidden ? (
+              <Eye color={COLORS.textSecondary} size={18} />
+            ) : (
+              <EyeOff color={COLORS.primaryDark} size={18} />
+            )}
+          </TouchableOpacity>
+        ) : null}
+      </View>
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
     </View>
   );
@@ -30,14 +63,24 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     marginBottom: 6,
   },
-  input: {
+  inputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
     minHeight: 46,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: RADIUS.input,
     backgroundColor: COLORS.surface,
+  },
+  input: {
+    flex: 1,
+    minHeight: 46,
     paddingHorizontal: 12,
     color: COLORS.textPrimary,
+  },
+  eyeBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
   inputError: {
     borderColor: COLORS.danger,

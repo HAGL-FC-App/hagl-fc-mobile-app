@@ -1,6 +1,5 @@
 import * as Notifications from 'expo-notifications';
-import { Match } from '../types/models';
-import { AppNotification } from '../types/models';
+import { Match, AppNotification } from '../types/models';
 import { API_CONFIG, apiRequest } from './apiClient';
 import { MOCK_NOTIFICATIONS } from './mockDatabase';
 

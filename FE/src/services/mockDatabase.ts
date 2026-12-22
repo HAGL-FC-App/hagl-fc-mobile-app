@@ -5,44 +5,28 @@ import {
   Player,
   Product,
   StoryItem,
-  User,
 } from '../types/models';
-
-export const MOCK_USER: User = {
-  id: 'u-001',
-  fullName: 'Nguyễn Văn Hùng',
-  email: 'hung.nguyen@haglfc.vn',
-  phone: '0912345678',
-  membershipLevel: 'GOLD',
-  membershipCode: 'HAGL-89742',
-  points: 1250,
-  notificationSettings: {
-    news: true,
-    matches: true,
-    clubActivities: false,
-  },
-};
 
 export const MOCK_STORIES: StoryItem[] = [
   {
     id: 'st-1',
     title: 'Tập luyện Pleiku',
     description: 'Buổi tập chiến thuật của toàn đội tại trung tâm Hàm Rồng trước vòng đấu mới.',
-    mediaUrl: 'https://placehold.co/400x600/0F2557/F59E0B?text=Tap+Luyen+Pleiku',
+    mediaUrl: 'https://placehold.co/400x600/0F2557/F59E0B.png?text=Tap+Luyen+Pleiku',
     publishedAt: '2026-12-13T08:30:00+07:00',
   },
   {
     id: 'st-2',
     title: 'Bàn thắng 89',
     description: 'Khoảnh khắc bùng nổ trên khán đài A sân Pleiku.',
-    mediaUrl: 'https://placehold.co/400x600/F59E0B/0F2557?text=Ban+Thang+89',
+    mediaUrl: 'https://placehold.co/400x600/F59E0B/0F2557.png?text=Ban+Thang+89',
     publishedAt: '2026-12-12T20:00:00+07:00',
   },
   {
     id: 'st-3',
     title: 'Ký tặng Fan',
     description: 'Giao lưu cùng hội cổ động viên Hoàng Anh Gia Lai sau trận đấu.',
-    mediaUrl: 'https://placehold.co/400x600/0F2557/FFFFFF?text=Ky+Tang+Fan',
+    mediaUrl: 'https://placehold.co/400x600/0F2557/FFFFFF.png?text=Ky+Tang+Fan',
     publishedAt: '2026-12-11T18:15:00+07:00',
   },
 ];
@@ -122,7 +106,7 @@ export const MOCK_NEWS: NewsItem[] = [
     title: 'HAGL chuẩn bị kỹ lưỡng trước trận đại chiến trên sân Pleiku',
     category: 'Tin đội bóng',
     publishedAt: '2026-12-13T10:00:00+07:00',
-    thumbnail: 'https://placehold.co/600x340/0F2557/F59E0B?text=HAGL+Training',
+    thumbnail: 'https://placehold.co/600x340/0F2557/F59E0B.png?text=HAGL+Training',
     summary: 'Ban huấn luyện cùng toàn đội tập trung tối đa cho cuộc đối đầu sắp tới tại phố Núi.',
     content:
       'Toàn bộ các cầu thủ Hoàng Anh Gia Lai đều đạt thể trạng tốt và hoàn thành giáo án chiến thuật tại Trung tâm Huấn luyện Hàm Rồng.',
@@ -133,7 +117,7 @@ export const MOCK_NEWS: NewsItem[] = [
     title: 'Lịch thi đấu giai đoạn lượt về LPBank V.League 1 của HAGL',
     category: 'Thông báo CLB',
     publishedAt: '2026-12-12T14:30:00+07:00',
-    thumbnail: 'https://placehold.co/600x340/F59E0B/0F2557?text=V.League+Schedule',
+    thumbnail: 'https://placehold.co/600x340/F59E0B/0F2557.png?text=V.League+Schedule',
     summary: 'Tổng hợp chi tiết ngày giờ và sân vận động các trận đấu sắp tới của CLB Hoàng Anh Gia Lai.',
     content:
       'Người hâm mộ có thể theo dõi đầy đủ lịch thi đấu và đặt nhắc lịch trực tiếp trong mục Trận đấu của ứng dụng.',
@@ -154,7 +138,7 @@ export const MOCK_PLAYERS: Player[] = [
     height: '1m68',
     weight: '68 kg',
     preferredFoot: 'Chân phải',
-    avatar: 'https://placehold.co/320x360/0F2557/F59E0B?text=%2310+Minh+Vuong',
+    avatar: 'https://placehold.co/320x360/0F2557/F59E0B.png?text=%2310+Minh+Vuong',
     biography:
       'Trưởng thành từ lò đào tạo HAGL Arsenal JMG, Trần Minh Vương là thủ quân và biểu tượng của tinh thần chiến đấu bền bỉ tại sân Pleiku.',
     isCaptain: true,
@@ -174,7 +158,7 @@ export const MOCK_PLAYERS: Player[] = [
     height: '1m70',
     weight: '65 kg',
     preferredFoot: 'Chân phải',
-    avatar: 'https://placehold.co/320x360/0F2557/F59E0B?text=%238+Ngoc+Quang',
+    avatar: 'https://placehold.co/320x360/0F2557/F59E0B.png?text=%238+Ngoc+Quang',
     biography: 'Nhạc trưởng tuyến giữa giàu năng lượng với khả năng xâm nhập vòng cấm hiệu quả.',
     mvpVotes: 842,
     statistics: { matches: 17, goals: 4, assists: 3, minutes: 1410 },
@@ -191,7 +175,7 @@ export const MOCK_PLAYERS: Player[] = [
     height: '1m90',
     weight: '84 kg',
     preferredFoot: 'Chân phải',
-    avatar: 'https://placehold.co/320x360/0F2557/F59E0B?text=%2333+Jairo',
+    avatar: 'https://placehold.co/320x360/0F2557/F59E0B.png?text=%2333+Jairo',
     biography: 'Lá chắn không chiến vững chắc ở hàng phòng ngự CLB Hoàng Anh Gia Lai.',
     mvpVotes: 510,
     statistics: { matches: 18, goals: 2, assists: 0, minutes: 1620 },
@@ -209,7 +193,7 @@ export const MOCK_PLAYERS: Player[] = [
     height: '1m91',
     weight: '80 kg',
     preferredFoot: 'Chân phải',
-    avatar: 'https://placehold.co/320x360/0F2557/F59E0B?text=%2325+Trung+Kien',
+    avatar: 'https://placehold.co/320x360/0F2557/F59E0B.png?text=%2325+Trung+Kien',
     biography: 'Người gác đền trẻ triển vọng với phản xạ nhanh và sải tay dài.',
     mvpVotes: 615,
     statistics: { matches: 15, goals: 0, assists: 0, minutes: 1350 },
@@ -227,7 +211,7 @@ export const MOCK_PLAYERS: Player[] = [
     height: '1m73',
     weight: '67 kg',
     preferredFoot: 'Chân phải',
-    avatar: 'https://placehold.co/320x360/0F2557/F59E0B?text=%2319+Quoc+Viet',
+    avatar: 'https://placehold.co/320x360/0F2557/F59E0B.png?text=%2319+Quoc+Viet',
     biography: 'Tiền đạo trẻ giàu tốc độ và khả năng dứt điểm đa dạng.',
     mvpVotes: 430,
     statistics: { matches: 14, goals: 3, assists: 1, minutes: 890 },
@@ -244,7 +228,7 @@ export const MOCK_PRODUCTS: Product[] = [
       'Phiên bản thi đấu chính thức của CLB Hoàng Anh Gia Lai. Sắc vàng truyền thống kết hợp viền xanh navy, chất liệu vải thoáng khí thấm hút mồ hôi.',
     price: 650000,
     originalPrice: 765000,
-    images: ['https://placehold.co/500x500/F59E0B/0F2557?text=Ao+Dau+San+Nha+HAGL'],
+    images: [],
     category: 'JERSEY',
     variants: [
       { id: 'v-s', size: 'S', stock: 8 },
@@ -262,7 +246,7 @@ export const MOCK_PRODUCTS: Product[] = [
     sku: 'HAGL-KIT-AWAY-24',
     description: 'Thiết kế trắng thanh lịch dành cho các chuyến làm khách tại V.League.',
     price: 650000,
-    images: ['https://placehold.co/500x500/FFFFFF/0F2557?text=Ao+Dau+San+Khach'],
+    images: [],
     category: 'JERSEY',
     variants: [
       { id: 'v2-m', size: 'M', stock: 10 },
@@ -278,7 +262,7 @@ export const MOCK_PRODUCTS: Product[] = [
     sku: 'HAGL-POLO-NAVY',
     description: 'Vải Pique thấm hút mồ hôi, phù hợp mặc hằng ngày và cổ vũ trên khán đài.',
     price: 450000,
-    images: ['https://placehold.co/500x500/0F2557/F59E0B?text=Ao+Polo+Navy'],
+    images: [],
     category: 'TRAINING',
     variants: [
       { id: 'v3-m', size: 'M', stock: 14 },
@@ -294,7 +278,7 @@ export const MOCK_PRODUCTS: Product[] = [
     sku: 'HAGL-SCARF-PLEIKU',
     description: 'Khăn len dệt 2 lớp cao cấp in khẩu hiệu truyền thống của hội CĐV HAGL.',
     price: 180000,
-    images: ['https://placehold.co/500x500/F59E0B/991B1B?text=Khan+Co+Dong+Pleiku'],
+    images: [],
     category: 'ACCESSORY',
     variants: [{ id: 'v4-free', size: 'Free Size', stock: 45 }],
     stock: 45,

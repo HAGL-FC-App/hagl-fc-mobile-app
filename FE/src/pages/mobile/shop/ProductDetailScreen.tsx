@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Heart } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Heart, Image as ImageIcon } from 'lucide-react-native';
 import { MobileStackLayout } from '../../../layouts/MobileStackLayout';
 import { Skeleton } from '../../../components/common/Skeleton';
 import { EmptyState } from '../../../components/common/EmptyState';
@@ -18,6 +19,7 @@ export const ProductDetailScreen: React.FC<{ route: any; navigation: any }> = ({
   navigation,
 }) => {
   const { productId } = route.params;
+  const insets = useSafeAreaInsets();
   const { data: product, isLoading } = useProductDetail(productId);
   const { addItem, wishlistIds, toggleWishlist } = useCart();
   const { showToast } = useNotificationStore();
@@ -85,67 +87,122 @@ export const ProductDetailScreen: React.FC<{ route: any; navigation: any }> = ({
       ) : !product ? (
         <EmptyState title="Không tìm thấy sản phẩm" description="Sản phẩm không khả dụng." />
       ) : (
-        <ScrollView contentContainerStyle={styles.container}>
-          <Image source={{ uri: product.images[0] }} style={styles.image} />
-          <Text style={[TYPOGRAPHY.caption, { marginTop: SPACING.md }]}>SKU: {product.sku}</Text>
-          <Text style={[TYPOGRAPHY.h2, { marginTop: 4 }]}>{product.name}</Text>
-          <Text style={[TYPOGRAPHY.h2, { color: COLORS.danger, marginTop: 6 }]}>
-            {formatCurrency(product.price)}
-          </Text>
-
-          <View style={styles.card}>
-            <Text style={TYPOGRAPHY.h3}>Chọn kích cỡ</Text>
-            <View style={styles.variantRow}>
-              {product.variants.map((v) => {
-                const active = selectedVariantId === v.id;
-                return (
-                  <TouchableOpacity
-                    key={v.id}
-                    onPress={() => setSelectedVariantId(v.id)}
-                    style={[styles.variantChip, active && styles.variantChipActive]}
-                  >
-                    <Text
-                      style={{
-                        fontWeight: '700',
-                        color: active ? COLORS.secondary : COLORS.textPrimary,
-                      }}
-                    >
-                      {v.size}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
+        <View style={styles.bodyWrapper}>
+          <ScrollView contentContainerStyle={styles.container}>
+            {product.images[0] ? (
+              <Image source={{ uri: product.images[0] }} style={styles.image} />
+            ) : (
+              <View
+                style={[
+                  styles.image,
+                  { backgroundColor: COLORS.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
+                ]}
+              >
+                <ImageIcon size={36} color={COLORS.textSecondary} />
+              </View>
+            )}
+            <Text style={[TYPOGRAPHY.caption, { marginTop: SPACING.md }]}>SKU: {product.sku}</Text>
+            <Text style={[TYPOGRAPHY.h2, { marginTop: 4 }]}>{product.name}</Text>
+            <View style={styles.priceRow}>
+              <Text style={[TYPOGRAPHY.h2, { color: COLORS.danger }]}>
+                {formatCurrency(product.price)}
+              </Text>
+              {product.originalPrice ? (
+                <Text style={styles.originalPrice}>{formatCurrency(product.originalPrice)}</Text>
+              ) : null}
             </View>
-            <Text style={[TYPOGRAPHY.caption, { marginTop: 10, color: COLORS.success }]}>
-              ● {product.stock > 0 ? 'Còn hàng – Sẵn sàng giao ngay' : 'Hết hàng'}
-            </Text>
-          </View>
+            <View style={styles.memberBadge}>
+              <Text style={[TYPOGRAPHY.caption, { color: COLORS.secondary, fontWeight: '700' }]}>
+                Giảm 15% cho Hội viên Vàng
+              </Text>
+            </View>
 
-          <View style={styles.card}>
-            <Text style={TYPOGRAPHY.h3}>Mô tả sản phẩm</Text>
-            <Text style={[TYPOGRAPHY.body, { marginTop: 6, lineHeight: 21 }]}>
-              {product.description}
-            </Text>
-          </View>
+            <View style={styles.card}>
+              <Text style={TYPOGRAPHY.h3}>Chọn kích cỡ</Text>
+              <View style={styles.variantRow}>
+                {product.variants.map((v) => {
+                  const active = selectedVariantId === v.id;
+                  const outOfStock = v.stock <= 0;
+                  return (
+                    <TouchableOpacity
+                      key={v.id}
+                      disabled={outOfStock}
+                      onPress={() => setSelectedVariantId(v.id)}
+                      style={[
+                        styles.variantChip,
+                        active && styles.variantChipActive,
+                        outOfStock && styles.variantChipDisabled,
+                      ]}
+                    >
+                      <Text
+                        style={{
+                          fontWeight: '700',
+                          color: outOfStock
+                            ? COLORS.textSecondary
+                            : active
+                              ? COLORS.secondary
+                              : COLORS.textPrimary,
+                        }}
+                      >
+                        {v.size}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              <Text style={[TYPOGRAPHY.caption, { marginTop: 10, color: COLORS.success }]}>
+                ● {product.stock > 0 ? 'Còn hàng – Sẵn sàng giao ngay' : 'Hết hàng'}
+              </Text>
+            </View>
 
-          <View style={styles.actionRow}>
+            <View style={styles.card}>
+              <Text style={TYPOGRAPHY.h3}>Mô tả sản phẩm</Text>
+              <Text style={[TYPOGRAPHY.body, { marginTop: 6, lineHeight: 21 }]}>
+                {product.description}
+              </Text>
+            </View>
+          </ScrollView>
+
+          {/* Cai tien Usability Testing 3.5: Ghim co dinh cum nut Them vao gio & Mua ngay */}
+          <View style={[styles.stickyBar, { paddingBottom: Math.max(insets.bottom, SPACING.md) }]}>
             <Button
               title="Thêm vào giỏ hàng"
               variant="outline"
+              disabled={product.stock <= 0}
               onPress={handleAddToCart}
               style={{ flex: 1 }}
             />
-            <Button title="Mua ngay" onPress={handleBuyNow} style={{ flex: 1 }} />
+            <Button
+              title="Mua ngay"
+              disabled={product.stock <= 0}
+              onPress={handleBuyNow}
+              style={{ flex: 1 }}
+            />
           </View>
-        </ScrollView>
+        </View>
       )}
     </MobileStackLayout>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { padding: SPACING.md, paddingBottom: SPACING.xl },
+  bodyWrapper: { flex: 1 },
+  container: { padding: SPACING.md, paddingBottom: 100 },
   image: { width: '100%', height: 280, borderRadius: RADIUS.card },
+  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 6 },
+  originalPrice: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    textDecorationLine: 'line-through',
+  },
+  memberBadge: {
+    alignSelf: 'flex-start',
+    marginTop: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.pill,
+    backgroundColor: '#FEF3C7',
+  },
   card: {
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.card,
@@ -166,5 +223,13 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   variantChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  actionRow: { flexDirection: 'row', gap: 10, marginTop: SPACING.lg },
+  variantChipDisabled: { opacity: 0.45 },
+  stickyBar: {
+    flexDirection: 'row',
+    gap: 10,
+    padding: SPACING.md,
+    backgroundColor: COLORS.surface,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
 });

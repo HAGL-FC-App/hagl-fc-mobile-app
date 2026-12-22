@@ -36,3 +36,4 @@ yarn-error.*
 Thumbs.db
 .vscode/
 .idea/
+.env.local

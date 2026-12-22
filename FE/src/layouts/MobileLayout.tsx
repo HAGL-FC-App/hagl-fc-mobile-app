@@ -1,11 +1,12 @@
 import React from 'react';
-import { SafeAreaView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { OfflineBanner } from '../components/common/OfflineBanner';
 import { COLORS } from '../styles/variables';
 
 export const MobileLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top']}>
       <OfflineBanner />
       <View style={styles.body}>{children}</View>
     </SafeAreaView>
@@ -15,7 +16,7 @@ export const MobileLayout: React.FC<{ children: React.ReactNode }> = ({ children
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: COLORS.secondary,
+    backgroundColor: COLORS.surface,
   },
   body: {
     flex: 1,
