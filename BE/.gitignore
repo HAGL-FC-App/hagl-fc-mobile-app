@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env
+*.log
+*.tsbuildinfo
+/postman/*.postman_collection.json
+/postman/*.postman_environment.json
