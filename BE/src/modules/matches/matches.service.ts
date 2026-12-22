@@ -8,6 +8,10 @@ import {
 import { MatchStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateMatchDto, UpdateMatchDto } from './dto/match.dto.js';
+import {
+  MatchEventEntryDto,
+  MatchLineupEntryDto,
+} from './dto/match-details.dto.js';
 
 const matchListInclude = {
   competition: {
@@ -233,6 +237,102 @@ export class MatchesService {
     });
   }
 
+  async replaceLineups(id: string, lineups: MatchLineupEntryDto[]) {
+    const match = await this.getMatchForAdmin(id);
+    this.validateNoDuplicatePlayers(lineups.map((lineup) => lineup.playerId));
+    const participantIds = new Set([match.homeTeamId, match.awayTeamId]);
+    for (const lineup of lineups) {
+      if (!participantIds.has(lineup.teamId)) {
+        throw new BadRequestException(
+          'Lineup team must be one of the teams in the match.',
+        );
+      }
+    }
+
+    await this.validatePlayersBelongToTeams(
+      lineups.map(({ playerId, teamId }) => ({ playerId, teamId })),
+    );
+    await this.prisma.$transaction(async (transaction) => {
+      await transaction.matchLineup.deleteMany({ where: { matchId: id } });
+      if (lineups.length > 0) {
+        await transaction.matchLineup.createMany({
+          data: lineups.map((lineup) => ({
+            ...lineup,
+            matchId: id,
+            isStarting: lineup.isStarting ?? false,
+            formationPosition: lineup.formationPosition ?? null,
+          })),
+        });
+      }
+      await transaction.match.update({
+        where: { id },
+        data: { updatedAt: new Date() },
+      });
+    });
+
+    return this.prisma.matchLineup.findMany({
+      where: { matchId: id },
+      include: {
+        team: { select: { id: true, name: true, shortName: true, logo: true } },
+        player: { select: { id: true, fullName: true, shirtNumber: true } },
+      },
+      orderBy: [{ isStarting: 'desc' }, { shirtNumber: 'asc' }],
+    });
+  }
+
+  async replaceEvents(id: string, events: MatchEventEntryDto[]) {
+    const match = await this.getMatchForAdmin(id);
+    const participantIds = new Set([match.homeTeamId, match.awayTeamId]);
+    for (const event of events) {
+      if (!participantIds.has(event.teamId)) {
+        throw new BadRequestException(
+          'Event team must be one of the teams in the match.',
+        );
+      }
+    }
+    await this.validatePlayersBelongToTeams(
+      events.flatMap((event) => [
+        ...(event.playerId
+          ? [{ playerId: event.playerId, teamId: event.teamId }]
+          : []),
+        ...(event.relatedPlayerId
+          ? [{ playerId: event.relatedPlayerId, teamId: event.teamId }]
+          : []),
+      ]),
+    );
+
+    await this.prisma.$transaction(async (transaction) => {
+      await transaction.matchEvent.deleteMany({ where: { matchId: id } });
+      if (events.length > 0) {
+        await transaction.matchEvent.createMany({
+          data: events.map((event) => ({
+            ...event,
+            matchId: id,
+            playerId: event.playerId ?? null,
+            relatedPlayerId: event.relatedPlayerId ?? null,
+            description: event.description ?? null,
+          })),
+        });
+      }
+      await transaction.match.update({
+        where: { id },
+        data: { updatedAt: new Date() },
+      });
+    });
+
+    return this.prisma.matchEvent.findMany({
+      where: { matchId: id },
+      include: {
+        team: { select: { id: true, name: true, shortName: true, logo: true } },
+        player: { select: { id: true, fullName: true, shirtNumber: true } },
+        relatedPlayer: {
+          select: { id: true, fullName: true, shirtNumber: true },
+        },
+      },
+      orderBy: [{ minute: 'asc' }, { id: 'asc' }],
+    });
+  }
+
   private async getPrimaryClubTeamId(): Promise<string> {
     const team = await this.prisma.team.findFirst({
       where: { isPrimaryClub: true },
@@ -249,6 +349,48 @@ export class MatchesService {
   private validateTeams(homeTeamId: string, awayTeamId: string): void {
     if (homeTeamId === awayTeamId) {
       throw new BadRequestException('A team cannot play against itself.');
+    }
+  }
+
+  private async getMatchForAdmin(id: string) {
+    const match = await this.prisma.match.findUnique({
+      where: { id },
+      select: { id: true, homeTeamId: true, awayTeamId: true },
+    });
+    if (!match) {
+      throw new NotFoundException('Match not found.');
+    }
+    return match;
+  }
+
+  private async validatePlayersBelongToTeams(
+    entries: Array<{ playerId: string; teamId: string }>,
+  ): Promise<void> {
+    if (entries.length === 0) {
+      return;
+    }
+    const playerIds = [...new Set(entries.map((entry) => entry.playerId))];
+    const players = await this.prisma.player.findMany({
+      where: { id: { in: playerIds } },
+      select: { id: true, teamId: true },
+    });
+    const playerTeams = new Map(
+      players.map((player) => [player.id, player.teamId]),
+    );
+    for (const entry of entries) {
+      if (playerTeams.get(entry.playerId) !== entry.teamId) {
+        throw new BadRequestException(
+          'Match events and lineups must reference a player from the selected team.',
+        );
+      }
+    }
+  }
+
+  private validateNoDuplicatePlayers(playerIds: string[]): void {
+    if (new Set(playerIds).size !== playerIds.length) {
+      throw new BadRequestException(
+        'A player can only appear once in a match lineup.',
+      );
     }
   }
 

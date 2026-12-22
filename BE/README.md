@@ -32,5 +32,6 @@ npm run start:dev
 - Auth: register, login, refresh, logout, forgot/reset password, change password.
 - News: public read APIs and admin CRUD.
 - Public matches: `GET /matches`, `GET /matches/:id` (HAGL fixtures and results).
+- Squad: `GET /club/players`, `GET /club/players/:id`, `GET /club/staff`.
 - Standings: `GET /competitions/:competitionId/standings` returns the league table and marks HAGL; `/club-overview` returns HAGL form, rank, next/live match, recent results, and points gap to top three.
-- Admin football: manage teams, competitions, and matches. Mark HAGL with `isPrimaryClub: true`; only confirmed finished scores count in standings. Editing a result requires confirming it again.
+- Admin football: manage teams, competitions, matches, HAGL roster/staff, match lineups, and events. Mark HAGL with `isPrimaryClub: true`; only confirmed finished scores count in standings. Editing a result requires confirming it again.

@@ -7,6 +7,7 @@ import { NewsModule } from './modules/news/news.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { MatchesModule } from './modules/matches/matches.module.js';
 import { CompetitionsModule } from './modules/competitions/competitions.module.js';
+import { ClubModule } from './modules/club/club.module.js';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { CompetitionsModule } from './modules/competitions/competitions.module.j
     NewsModule,
     MatchesModule,
     CompetitionsModule,
+    ClubModule,
   ],
   controllers: [AppController],
   providers: [AppService],

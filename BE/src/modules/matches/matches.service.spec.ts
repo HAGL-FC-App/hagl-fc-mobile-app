@@ -127,4 +127,73 @@ describe('MatchesService', () => {
       }),
     );
   });
+
+  it('replaces a match lineup only with players belonging to participating teams', async () => {
+    const match = {
+      id: 'match-1',
+      homeTeamId: 'hagl-team',
+      awayTeamId: 'rival-team',
+    };
+    const lineup = {
+      playerId: 'hagl-player',
+      teamId: 'hagl-team',
+      shirtNumber: 9,
+      position: 'FW',
+      isStarting: true,
+    };
+    const transaction = {
+      matchLineup: {
+        deleteMany: vi.fn(),
+        createMany: vi.fn(),
+      },
+      match: { update: vi.fn() },
+    };
+    const findMany = vi.fn().mockResolvedValue([]);
+    const prisma = {
+      match: { findUnique: vi.fn().mockResolvedValue(match) },
+      player: {
+        findMany: vi
+          .fn()
+          .mockResolvedValue([{ id: 'hagl-player', teamId: 'hagl-team' }]),
+      },
+      matchLineup: { findMany },
+      $transaction: vi.fn((callback) => callback(transaction)),
+    } as unknown as PrismaService;
+    const service = new MatchesService(prisma);
+
+    await service.replaceLineups('match-1', [lineup]);
+
+    expect(transaction.matchLineup.createMany).toHaveBeenCalledWith({
+      data: [{ ...lineup, matchId: 'match-1', formationPosition: null }],
+    });
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { matchId: 'match-1' } }),
+    );
+  });
+
+  it('rejects lineup entries for teams not in the match', async () => {
+    const prisma = {
+      match: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: 'match-1',
+          homeTeamId: 'hagl-team',
+          awayTeamId: 'rival-team',
+        }),
+      },
+      player: { findMany: vi.fn() },
+      $transaction: vi.fn(),
+    } as unknown as PrismaService;
+    const service = new MatchesService(prisma);
+
+    await expect(
+      service.replaceLineups('match-1', [
+        {
+          playerId: 'third-team-player',
+          teamId: 'third-team',
+          shirtNumber: 9,
+          position: 'FW',
+        },
+      ]),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
 });

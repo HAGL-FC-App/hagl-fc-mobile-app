@@ -5,11 +5,16 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
 import { AdminJwtGuard } from '../../auth/admin-jwt.guard.js';
 import { CreateMatchDto, UpdateMatchDto } from './dto/match.dto.js';
+import {
+  ReplaceMatchEventsDto,
+  ReplaceMatchLineupsDto,
+} from './dto/match-details.dto.js';
 import { MatchesService } from './matches.service.js';
 
 @Controller('matches')
@@ -68,5 +73,15 @@ export class AdminMatchesController {
   @Patch(':id/confirm')
   confirmResult(@Param('id') id: string) {
     return this.matchesService.confirmResult(id);
+  }
+
+  @Put(':id/lineups')
+  replaceLineups(@Param('id') id: string, @Body() dto: ReplaceMatchLineupsDto) {
+    return this.matchesService.replaceLineups(id, dto.lineups);
+  }
+
+  @Put(':id/events')
+  replaceEvents(@Param('id') id: string, @Body() dto: ReplaceMatchEventsDto) {
+    return this.matchesService.replaceEvents(id, dto.events);
   }
 }
