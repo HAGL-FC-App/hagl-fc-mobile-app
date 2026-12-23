@@ -1,9 +1,11 @@
 import { OrderStatus } from '@prisma/client';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsNumber,
   IsOptional,
@@ -13,11 +15,15 @@ import {
   ValidateNested,
 } from 'class-validator';
 
+const trimString = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
+
 export class CreateOrderItemDto {
   @IsOptional()
   @IsString()
   productId?: string;
 
+  @Transform(trimString)
   @IsString()
   @MinLength(1)
   variantId!: string;
@@ -48,19 +54,23 @@ export class CreateOrderItemDto {
 }
 
 export class ShippingInfoDto {
+  @Transform(trimString)
   @IsString()
   @MinLength(2)
   recipientName!: string;
 
+  @Transform(trimString)
   @IsString()
   @MinLength(8)
   phone!: string;
 
+  @Transform(trimString)
   @IsString()
   @MinLength(4)
   address!: string;
 
   @IsOptional()
+  @Transform(trimString)
   @IsString()
   note?: string;
 }
@@ -71,6 +81,7 @@ export class CreateOrderDto {
   userId?: string;
 
   @IsArray()
+  @ArrayMinSize(1)
   @ValidateNested({ each: true })
   @Type(() => CreateOrderItemDto)
   items!: CreateOrderItemDto[];
@@ -80,7 +91,7 @@ export class CreateOrderDto {
   shippingInformation!: ShippingInfoDto;
 
   @IsOptional()
-  @IsString()
+  @IsIn(['COD', 'BANK_TRANSFER'])
   paymentMethod?: 'COD' | 'BANK_TRANSFER';
 
   @IsOptional()
