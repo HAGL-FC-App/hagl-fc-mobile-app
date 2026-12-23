@@ -1,79 +1,43 @@
 import {
   Body,
-  ConflictException,
   Controller,
+  Delete,
   Get,
-  NotFoundException,
+  Param,
   Patch,
+  Post,
   Put,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import {
-  IsEmail,
-  IsOptional,
-  IsString,
-  IsUrl,
-  MaxLength,
-  MinLength,
-} from 'class-validator';
 import {
   type AuthenticatedRequest,
   JwtAuthGuard,
 } from '../../auth/jwt-auth.guard.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
-
-export class UpdateProfileDto {
-  @IsOptional()
-  @IsString()
-  @MinLength(2)
-  @MaxLength(100)
-  fullName?: string;
-
-  @IsOptional()
-  @IsEmail()
-  @MaxLength(254)
-  email?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(30)
-  phone?: string;
-
-  @IsOptional()
-  @IsUrl({ require_protocol: true })
-  avatar?: string;
-}
-
-const userSelect = {
-  id: true,
-  fullName: true,
-  email: true,
-  phone: true,
-  avatar: true,
-  role: true,
-  createdAt: true,
-} satisfies Prisma.UserSelect;
+import {
+  CreateAddressDto,
+  UpdateAddressDto,
+  UpdateAvatarDto,
+  UpdateProfileDto,
+} from './dto/user.dto.js';
+import { UsersService } from './users.service.js';
 
 @Controller('users')
 @UseGuards(JwtAuthGuard)
 export class UsersController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly usersService: UsersService) {}
+
+  // ==================== 2.8. User Profile ====================
 
   @Get('me')
-  async getMe(@Req() req: AuthenticatedRequest) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: req.user.id },
-      select: userSelect,
-    });
-    if (!user) throw new NotFoundException('User not found.');
-    return user;
+  getMe(@Req() req: AuthenticatedRequest) {
+    return this.usersService.getMe(req.user.id);
   }
 
   @Put('me')
   updateMePut(@Req() req: AuthenticatedRequest, @Body() dto: UpdateProfileDto) {
-    return this.updateProfile(req.user.id, dto);
+    return this.usersService.updateProfile(req.user.id, dto);
   }
 
   @Patch('me')
@@ -81,31 +45,81 @@ export class UsersController {
     @Req() req: AuthenticatedRequest,
     @Body() dto: UpdateProfileDto,
   ) {
-    return this.updateProfile(req.user.id, dto);
+    return this.usersService.updateProfile(req.user.id, dto);
   }
 
-  private async updateProfile(userId: string, dto: UpdateProfileDto) {
-    try {
-      return await this.prisma.user.update({
-        where: { id: userId },
-        data: {
-          ...(dto.fullName !== undefined ? { fullName: dto.fullName.trim() } : {}),
-          ...(dto.email !== undefined
-            ? { email: dto.email.trim().toLowerCase() }
-            : {}),
-          ...(dto.phone !== undefined ? { phone: dto.phone.trim() || null } : {}),
-          ...(dto.avatar !== undefined ? { avatar: dto.avatar } : {}),
-        },
-        select: userSelect,
-      });
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
-        throw new ConflictException('Email này đã được sử dụng bởi tài khoản khác.');
-      }
-      throw error;
-    }
+  @Patch('me/avatar')
+  updateAvatar(@Req() req: AuthenticatedRequest, @Body() dto: UpdateAvatarDto) {
+    return this.usersService.updateAvatar(req.user.id, dto);
+  }
+
+  // ==================== 2.9. User Addresses ====================
+
+  @Get('me/addresses')
+  listAddresses(@Req() req: AuthenticatedRequest) {
+    return this.usersService.listAddresses(req.user.id);
+  }
+
+  @Get('me/addresses/:id')
+  getAddressById(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    return this.usersService.getAddressById(req.user.id, id);
+  }
+
+  @Post('me/addresses')
+  createAddress(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: CreateAddressDto,
+  ) {
+    return this.usersService.createAddress(req.user.id, dto);
+  }
+
+  @Patch('me/addresses/:id')
+  updateAddress(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Body() dto: UpdateAddressDto,
+  ) {
+    return this.usersService.updateAddress(req.user.id, id, dto);
+  }
+
+  @Delete('me/addresses/:id')
+  async removeAddress(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+  ) {
+    await this.usersService.removeAddress(req.user.id, id);
+    return { deleted: true };
+  }
+
+  @Patch('me/addresses/:id/default')
+  setDefaultAddress(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    return this.usersService.setDefaultAddress(req.user.id, id);
+  }
+
+  // ==================== 2.10. Favorites ====================
+
+  @Get('me/favorites')
+  listFavorites(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: { page?: string; limit?: string },
+  ) {
+    return this.usersService.listFavorites(req.user.id, query);
+  }
+
+  @Post('me/favorites/:productId')
+  addFavorite(
+    @Req() req: AuthenticatedRequest,
+    @Param('productId') productId: string,
+  ) {
+    return this.usersService.addFavorite(req.user.id, productId);
+  }
+
+  @Delete('me/favorites/:productId')
+  async removeFavorite(
+    @Req() req: AuthenticatedRequest,
+    @Param('productId') productId: string,
+  ) {
+    await this.usersService.removeFavorite(req.user.id, productId);
+    return { deleted: true };
   }
 }

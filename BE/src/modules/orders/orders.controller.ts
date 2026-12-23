@@ -2,9 +2,12 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -14,7 +17,7 @@ import {
   JwtAuthGuard,
 } from '../../auth/jwt-auth.guard.js';
 import { CreateOrderDto, UpdateOrderStatusDto } from './dto/order.dto.js';
-import { OrdersService } from './orders.service.js';
+import { type OrderListQuery, OrdersService } from './orders.service.js';
 
 @Controller('orders')
 @UseGuards(JwtAuthGuard)
@@ -22,8 +25,8 @@ export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   @Get()
-  list(@Req() req: AuthenticatedRequest) {
-    return this.ordersService.listForUser(req.user.id);
+  list(@Req() req: AuthenticatedRequest, @Query() query: OrderListQuery) {
+    return this.ordersService.listForUser(req.user.id, query);
   }
 
   @Get(':id')
@@ -36,8 +39,16 @@ export class OrdersController {
     return this.ordersService.create(req.user.id, dto);
   }
 
+  // Theo PDF 2.13
+  @Patch(':id/cancel')
+  cancelPatch(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    return this.ordersService.cancel(req.user.id, id);
+  }
+
+  // Giữ tương thích với Mobile App hiện tại (POST /api/v1/orders/:id/cancel)
   @Post(':id/cancel')
-  cancel(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+  @HttpCode(HttpStatus.OK)
+  cancelPost(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
     return this.ordersService.cancel(req.user.id, id);
   }
 }
@@ -48,8 +59,13 @@ export class AdminOrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   @Get()
-  list() {
-    return this.ordersService.listAdmin();
+  list(@Query() query: OrderListQuery) {
+    return this.ordersService.listAdmin(query);
+  }
+
+  @Get(':id')
+  findById(@Param('id') id: string) {
+    return this.ordersService.findByIdAdmin(id);
   }
 
   @Patch(':id/status')
