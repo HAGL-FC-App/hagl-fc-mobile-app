@@ -2,6 +2,12 @@
 
 Ứng dụng di động dành cho cổ động viên CLB Bóng đá Hoàng Anh Gia Lai (HAGL FC), đi kèm hệ thống quản trị Admin Web Portal và REST API Backend.
 
+## Bản thử Android 1.0.0
+
+[Hướng dẫn cài đặt, kiểm thử và bàn giao](docs/android-pilot.md) · [Các bản build](https://github.com/HAGL-FC-App/hagl-fc-mobile-app/actions/workflows/android-pilot.yml) · [API Render](https://hagl-fc-api-2w22.onrender.com/api/v1/home)
+
+Bản thử dùng dữ liệu minh họa và chỉ nhận đơn COD mô phỏng. Không giao hàng hay thu tiền. Phục hồi mật khẩu cần cấu hình SMTP, URL đặt lại và bật EXPO_PUBLIC_PASSWORD_RESET khi build. Xem [khai báo hỗ trợ AI](AI_ASSISTANCE.md) cho thay đổi trên nhánh Dung.
+
 ## Cấu trúc dự án
 
 ```text
@@ -43,6 +49,8 @@ hagl-fc-mobile-app/
 ```powershell
 cd BE
 Copy-Item .env.example .env
+# Đặt hai JWT secret riêng biệt, mỗi giá trị ít nhất 32 ký tự.
+# Khi chạy trực tiếp trên máy, dùng cổng PostgreSQL mà docker compose công bố.
 docker compose up -d postgres mailpit
 npm ci
 npm run prisma:generate
@@ -86,7 +94,7 @@ npx expo start -c
 Cấu hình build APK nằm trong [FE/eas.json](FE/eas.json):
 ```powershell
 cd FE
-npx eas build -p android --profile preview
+npx eas-cli@latest build -p android --profile preview
 ```
 
 ## Tài liệu chi tiết từng phân hệ
