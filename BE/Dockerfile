@@ -32,4 +32,4 @@ COPY --from=build /app/package.json ./package.json
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "npm run prisma:deploy && npm run start:prod"]
+CMD ["sh", "-ec", "npm run prisma:deploy; if [ \"$SEED_EMPTY_DB\" = true ]; then node prisma/seed.mjs --empty-only; fi; exec node dist/main.js"]

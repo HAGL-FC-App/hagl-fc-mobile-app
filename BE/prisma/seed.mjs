@@ -1,8 +1,8 @@
 import { PrismaClient } from '@prisma/client';
 
-const prisma = new PrismaClient();
+const client = new PrismaClient();
 
-async function ensureTeam(data) {
+async function ensureTeam(prisma, data) {
   const existing = await prisma.team.findFirst({ where: { name: data.name } });
   if (existing) {
     if (data.isPrimaryClub && !existing.isPrimaryClub) {
@@ -16,27 +16,38 @@ async function ensureTeam(data) {
   return prisma.team.create({ data });
 }
 
-async function main() {
+async function seed(prisma) {
+  if (process.argv.includes('--empty-only')) {
+    if (await prisma.team.findFirst() || await prisma.user.findFirst()) return;
+    await prisma.user.create({
+      data: {
+        fullName: 'HAGL FC',
+        email: 'editor@example.invalid',
+        status: 'INACTIVE',
+        passwordHash: '!',
+      },
+    });
+  }
   console.log('Seeding HAGL FC sample data...');
 
   // 1. Teams
-  const hagl = await ensureTeam({
+  const hagl = await ensureTeam(prisma, {
     name: 'Hoàng Anh Gia Lai',
     shortName: 'HAGL',
     description: 'CLB Bóng đá Hoàng Anh Gia Lai — Bản sắc phố Núi Pleiku.',
     isPrimaryClub: true,
   });
-  const namDinh = await ensureTeam({
+  const namDinh = await ensureTeam(prisma, {
     name: 'Thép Xanh Nam Định',
     shortName: 'TXNĐ',
     isPrimaryClub: false,
   });
-  const haNoi = await ensureTeam({
+  const haNoi = await ensureTeam(prisma, {
     name: 'Hà Nội FC',
     shortName: 'HNFC',
     isPrimaryClub: false,
   });
-  const binhDuong = await ensureTeam({
+  const binhDuong = await ensureTeam(prisma, {
     name: 'Becamex Bình Dương',
     shortName: 'BBD',
     isPrimaryClub: false,
@@ -112,6 +123,7 @@ async function main() {
   const finishedMatchExists = await prisma.match.findFirst({
     where: { homeTeamId: hagl.id, awayTeamId: haNoi.id, status: 'FINISHED' },
   });
+  const startingNumbers = [25, 2, 33, 3, 66, 10, 8, 22, 20, 11, 19];
   if (!finishedMatchExists) {
     const finishedMatch = await prisma.match.create({
       data: {
@@ -128,7 +140,6 @@ async function main() {
       },
     });
 
-    const startingNumbers = [25, 2, 33, 3, 66, 10, 8, 22, 20, 11, 19];
     const subNumbers = [1, 86];
     const lineupData = [
       ...startingNumbers.map((num) => {
@@ -186,6 +197,10 @@ async function main() {
     });
   }
 
+  const expectedLineup = startingNumbers.map((shirtNumber) => {
+    const player = playerMap.get(shirtNumber);
+    return { playerId: player.id, teamId: hagl.id, shirtNumber, position: player.position, isStarting: true };
+  });
   const upcoming1 = await prisma.match.findFirst({
     where: { homeTeamId: hagl.id, awayTeamId: namDinh.id, status: 'SCHEDULED' },
   });
@@ -198,6 +213,7 @@ async function main() {
         kickoffAt: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000),
         venue: 'SVĐ Pleiku, Gia Lai',
         status: 'SCHEDULED',
+        lineups: { create: expectedLineup },
         formation: '4-3-3',
       },
     });
@@ -215,6 +231,7 @@ async function main() {
         kickoffAt: new Date(Date.now() + 11 * 24 * 60 * 60 * 1000),
         venue: 'SVĐ Gò Đậu, Bình Dương',
         status: 'SCHEDULED',
+        lineups: { create: expectedLineup },
       },
     });
   }
@@ -388,11 +405,11 @@ async function main() {
   console.log('Seed completed successfully!');
 }
 
-main()
+client.$transaction(seed, { timeout: 60000 })
   .catch((err) => {
     console.error('Seed failed:', err);
     process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await client.$disconnect();
   });

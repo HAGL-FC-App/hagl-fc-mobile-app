@@ -55,6 +55,12 @@ export class OrdersService {
   }
 
   async create(userId: string, dto: CreateOrderDto) {
+    if (dto.paymentMethod && dto.paymentMethod !== 'COD') {
+      throw new BadRequestException('Bản thử nghiệm chỉ hỗ trợ đơn COD.');
+    }
+    if (!dto.shippingInformation) {
+      throw new BadRequestException('Thiếu thông tin giao hàng.');
+    }
     if (dto.simulateFailure) {
       throw new BadRequestException(
         'Giao dịch thanh toán không thành công (Mã: E-PAY-601)',
@@ -89,7 +95,14 @@ export class OrdersService {
             `Product variant ${item.variantId} not found.`,
           );
         }
-        if (variant.stock < item.quantity) {
+        const reserved = await tx.productVariant.updateMany({
+          where: {
+            id: variant.id, status: 'ACTIVE', product: { status: 'AVAILABLE' },
+            stock: { gte: item.quantity },
+          },
+          data: { stock: { decrement: item.quantity } },
+        });
+        if (reserved.count !== 1) {
           throw new ConflictException(
             `Sản phẩm "${variant.product.name}" không đủ tồn kho.`,
           );
@@ -105,11 +118,6 @@ export class OrdersService {
           unitPrice,
           quantity: item.quantity,
           subtotal: lineSubtotal,
-        });
-
-        await tx.productVariant.update({
-          where: { id: variant.id },
-          data: { stock: { decrement: item.quantity } },
         });
       }
 
@@ -154,10 +162,13 @@ export class OrdersService {
     }
 
     await this.prisma.$transaction(async (tx) => {
-      await tx.order.update({
-        where: { id: order.id },
+      const cancelled = await tx.order.updateMany({
+        where: { id: order.id, status: { in: ['PENDING', 'CONFIRMED'] } },
         data: { status: OrderStatus.CANCELLED },
       });
+      if (cancelled.count !== 1) {
+        throw new ConflictException('Trạng thái đơn vừa thay đổi. Vui lòng tải lại.');
+      }
       for (const item of order.items) {
         await tx.productVariant.update({
           where: { id: item.variantId },
@@ -235,6 +246,7 @@ export class OrdersService {
       paymentMethod,
       paymentStatus: paymentMethod === 'COD' ? 'UNPAID' : 'PAID',
       orderStatus: mappedStatus,
+      canCancel: order.status === 'PENDING' || order.status === 'CONFIRMED',
       createdAt: order.createdAt.toISOString(),
     };
   }
