@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 import { MobileStackLayout } from '../../../layouts/MobileStackLayout';
 import { Input } from '../../../components/common/Input';
 import { Button } from '../../../components/common/Button';
@@ -39,6 +39,7 @@ export const ShippingInfoScreen: React.FC<{ navigation: any }> = ({ navigation }
   return (
     <MobileStackLayout title="Thông Tin Giao Hàng" onBack={() => navigation.goBack()}>
       <ScrollView contentContainerStyle={styles.container}>
+        <Text>Đơn thử nghiệm. Hãy dùng tên, số điện thoại và địa chỉ giả lập.</Text>
         <Input
           label="Họ tên người nhận *"
           value={recipientName}

@@ -34,7 +34,7 @@ export const ProductDetailScreen: React.FC<{ route: any; navigation: any }> = ({
       showToast('Vui lòng chọn kích thước trước khi tiếp tục', 'ERROR');
       return false;
     }
-    if (variant.stock <= 0) {
+    if (product.status === 'OUT_OF_STOCK' || variant.stock <= 0) {
       showToast('Phân loại này đã hết hàng', 'ERROR');
       return false;
     }
@@ -45,7 +45,7 @@ export const ProductDetailScreen: React.FC<{ route: any; navigation: any }> = ({
       variantLabel: variant.size,
       image: product.images[0],
       quantity: 1,
-      unitPrice: product.price,
+      unitPrice: variant.price ?? product.price,
       maxStock: variant.stock,
     });
     return true;
@@ -105,7 +105,7 @@ export const ProductDetailScreen: React.FC<{ route: any; navigation: any }> = ({
             <Text style={[TYPOGRAPHY.h2, { marginTop: 4 }]}>{product.name}</Text>
             <View style={styles.priceRow}>
               <Text style={[TYPOGRAPHY.h2, { color: COLORS.danger }]}>
-                {formatCurrency(product.price)}
+                {formatCurrency(product.variants.find(v => v.id === selectedVariantId)?.price ?? product.price)}
               </Text>
               {product.originalPrice ? (
                 <Text style={styles.originalPrice}>{formatCurrency(product.originalPrice)}</Text>
@@ -113,7 +113,7 @@ export const ProductDetailScreen: React.FC<{ route: any; navigation: any }> = ({
             </View>
             <View style={styles.memberBadge}>
               <Text style={[TYPOGRAPHY.caption, { color: COLORS.secondary, fontWeight: '700' }]}>
-                Giảm 15% cho Hội viên Vàng
+                Miễn phí vận chuyển từ 500.000₫
               </Text>
             </View>
 
@@ -122,7 +122,7 @@ export const ProductDetailScreen: React.FC<{ route: any; navigation: any }> = ({
               <View style={styles.variantRow}>
                 {product.variants.map((v) => {
                   const active = selectedVariantId === v.id;
-                  const outOfStock = v.stock <= 0;
+                  const outOfStock = product.status === 'OUT_OF_STOCK' || v.stock <= 0;
                   return (
                     <TouchableOpacity
                       key={v.id}
@@ -151,7 +151,7 @@ export const ProductDetailScreen: React.FC<{ route: any; navigation: any }> = ({
                 })}
               </View>
               <Text style={[TYPOGRAPHY.caption, { marginTop: 10, color: COLORS.success }]}>
-                ● {product.stock > 0 ? 'Còn hàng – Sẵn sàng giao ngay' : 'Hết hàng'}
+                ● {product.status === 'AVAILABLE' && product.stock > 0 ? 'Còn hàng – Sẵn sàng giao ngay' : 'Hết hàng'}
               </Text>
             </View>
 
@@ -168,13 +168,13 @@ export const ProductDetailScreen: React.FC<{ route: any; navigation: any }> = ({
             <Button
               title="Thêm vào giỏ hàng"
               variant="outline"
-              disabled={product.stock <= 0}
+              disabled={product.status === 'OUT_OF_STOCK' || product.stock <= 0}
               onPress={handleAddToCart}
               style={{ flex: 1 }}
             />
             <Button
               title="Mua ngay"
-              disabled={product.stock <= 0}
+              disabled={product.status === 'OUT_OF_STOCK' || product.stock <= 0}
               onPress={handleBuyNow}
               style={{ flex: 1 }}
             />

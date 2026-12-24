@@ -21,7 +21,7 @@ export const OrderSuccessScreen: React.FC<{ route: any; navigation: any }> = ({
         <CheckCircle2 color={COLORS.primary} size={72} />
         <Text style={[TYPOGRAPHY.h1, { marginTop: 16 }]}>Đặt hàng thành công!</Text>
         <Text style={[TYPOGRAPHY.body, styles.subtitle]}>
-          Cảm ơn bạn đã ủng hộ HAGL FC. Đơn hàng của bạn đang được xử lý.
+          Đã lưu đơn thử nghiệm. Không giao hàng hoặc thu tiền thật.
         </Text>
 
         <View style={styles.card}>

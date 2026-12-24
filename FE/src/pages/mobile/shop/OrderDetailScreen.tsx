@@ -4,6 +4,7 @@ import { MobileStackLayout } from '../../../layouts/MobileStackLayout';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { Button } from '../../../components/common/Button';
 import { Modal } from '../../../components/common/Modal';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCart } from '../../../hooks/useCart';
 import { orderService } from '../../../services/orderService';
 import { useNotificationStore } from '../../../store/notificationStore';
@@ -22,6 +23,8 @@ export const OrderDetailScreen: React.FC<{ route: any; navigation: any }> = ({
   const { showToast } = useNotificationStore();
   const [confirmCancel, setConfirmCancel] = useState(false);
 
+  const [busy, setBusy] = useState(false);
+  const queryClient = useQueryClient();
   const order = orders.find((o) => o.id === orderId);
 
   if (!order) {
@@ -32,13 +35,22 @@ export const OrderDetailScreen: React.FC<{ route: any; navigation: any }> = ({
     );
   }
 
-  const canCancel = order.orderStatus === 'PENDING' || order.orderStatus === 'PROCESSING';
+  const canCancel = order.canCancel ?? (order.orderStatus === 'PENDING');
 
   const handleCancelOrder = async () => {
-    await orderService.cancelOrder(order.id);
-    markOrderCancelled(order.id);
+    if (busy) return;
+    setBusy(true);
     setConfirmCancel(false);
-    showToast('Đã hủy đơn hàng');
+    try {
+      await orderService.cancelOrder(order.id);
+      markOrderCancelled(order.id);
+      void queryClient.invalidateQueries({ queryKey: ['products'] });
+      showToast('Đã hủy đơn hàng');
+    } catch {
+      showToast('Không thể hủy. Về Tài khoản để xem trạng thái mới nhất.', 'ERROR');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -78,7 +90,7 @@ export const OrderDetailScreen: React.FC<{ route: any; navigation: any }> = ({
         </View>
 
         {canCancel ? (
-          <Button title="Hủy đơn" variant="danger" onPress={() => setConfirmCancel(true)} />
+          <Button title="Hủy đơn" loading={busy} variant="danger" onPress={() => setConfirmCancel(true)} />
         ) : null}
       </ScrollView>
 

@@ -54,6 +54,7 @@ function normalizeProduct(raw: ApiProduct): Product {
     .filter((v) => !v.status || v.status === 'ACTIVE')
     .map((v) => ({
       id: v.id,
+      price: Number(v.price ?? raw.price ?? raw.basePrice ?? 0),
       size: v.size ?? v.color ?? 'Tiêu chuẩn',
       color: v.color ?? undefined,
       stock: Number(v.stock ?? 0),

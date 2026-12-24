@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -29,6 +29,9 @@ import { MobileHeader } from '../../../components/mobile/MobileHeader';
 import { Button } from '../../../components/common/Button';
 import { Modal } from '../../../components/common/Modal';
 import { useAuth } from '../../../hooks/useAuth';
+import { useFocusEffect } from '@react-navigation/native';
+import { orderService } from '../../../services/orderService';
+import { API_CONFIG } from '../../../services/apiClient';
 import { useCart } from '../../../hooks/useCart';
 import { useMatches } from '../../../hooks/useMatches';
 import { useNotificationStore } from '../../../store/notificationStore';
@@ -40,7 +43,19 @@ import { formatDateTime } from '../../../utils/formatDate';
 // Quy chuan 3.17 & Page 12 Mockup
 export const AccountScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { user, isAuthenticated, logout, updateUser } = useAuth();
-  const { orders, wishlistIds } = useCart();
+  const { orders, wishlistIds, replaceOrders } = useCart();
+  const [orderError, setOrderError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useFocusEffect(useCallback(() => {
+    if (!user || API_CONFIG.useMock) return;
+    let active = true;
+    setOrderError(false);
+    orderService.listOrders().then(
+      rows => { if (active) replaceOrders(rows.filter(o => o.userId === user.id)); },
+      () => { if (active) setOrderError(true); },
+    );
+    return () => { active = false; };
+  }, [user?.id, retry, replaceOrders]));
   const { remindedMatchIds, showToast } = useNotificationStore();
   const matchesQuery = useMatches();
   const [confirmLogout, setConfirmLogout] = useState(false);
@@ -251,7 +266,9 @@ export const AccountScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
               </TouchableOpacity>
             </View>
 
-            {/* Don hang gan day (neu co) */}
+            {orderError && (
+              <Button title="Chưa cập nhật được đơn hàng · Thử lại" variant="outline" onPress={() => setRetry(n => n + 1)} />
+            )}
             {orders.length > 0 ? (
               <View style={styles.card}>
                 <Text style={[TYPOGRAPHY.h3, { marginBottom: 8 }]}>

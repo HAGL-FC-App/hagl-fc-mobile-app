@@ -4,7 +4,7 @@ import { captureApiError, trackApiRequest } from './monitoring';
 export const API_CONFIG = {
   baseUrl: process.env.EXPO_PUBLIC_API_BASE_URL || 'http://10.0.2.2:8000/api/v1',
   useMock: process.env.EXPO_PUBLIC_USE_MOCK === 'true',
-  timeoutMs: 12000,
+  timeoutMs: 60000,
 };
 
 interface ApiEnvelope<T> {
@@ -146,7 +146,7 @@ export async function apiRequest<T>(
     if (error instanceof Error && error.name === 'AbortError') {
       captureApiError(endpoint, method, 408, 'Request timed out', durationMs);
       throw new ApiError(
-        `Hết thời gian kết nối tới máy chủ (${API_CONFIG.baseUrl}). Hãy kiểm tra Backend và mạng Wi-Fi.`,
+        `Hết thời gian kết nối tới máy chủ. Vui lòng thử lại sau ít phút.`,
         408,
         'TIMEOUT'
       );
@@ -159,7 +159,7 @@ export async function apiRequest<T>(
       durationMs
     );
     throw new ApiError(
-      `Không thể kết nối tới máy chủ (${API_CONFIG.baseUrl}). Hãy kiểm tra Backend đang chạy và cùng mạng Wi-Fi.`,
+      `Không thể kết nối. Hãy kiểm tra mạng và thử lại.`,
       0,
       'NETWORK_ERROR'
     );

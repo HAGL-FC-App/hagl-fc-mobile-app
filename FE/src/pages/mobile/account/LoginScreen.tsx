@@ -218,6 +218,7 @@ export const LoginScreen: React.FC<{ route: any; navigation: any }> = ({
 
         {mode === 'REGISTER' ? (
           <>
+            <Text style={TYPOGRAPHY.caption}>Bản dùng thử. Hãy dùng thông tin giả lập và mật khẩu riêng cho lần thử này.</Text>
             <Input
               label="Họ và tên *"
               value={fullName}
@@ -283,9 +284,11 @@ export const LoginScreen: React.FC<{ route: any; navigation: any }> = ({
         {mode === 'LOGIN' ? (
           <>
             <Button title="Đăng nhập" loading={loading} onPress={handleLogin} />
-            <TouchableOpacity style={styles.linkBtn} onPress={() => switchMode('FORGOT')}>
-              <Text style={[TYPOGRAPHY.caption, styles.linkText]}>Quên mật khẩu?</Text>
-            </TouchableOpacity>
+            {process.env.EXPO_PUBLIC_PASSWORD_RESET === 'true' && (
+              <TouchableOpacity style={styles.linkBtn} onPress={() => switchMode('FORGOT')}>
+                <Text style={[TYPOGRAPHY.caption, styles.linkText]}>Quên mật khẩu?</Text>
+              </TouchableOpacity>
+            )}
           </>
         ) : mode === 'REGISTER' ? (
           <Button title="Tạo tài khoản" loading={loading} onPress={handleRegister} />

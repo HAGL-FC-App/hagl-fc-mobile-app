@@ -3,6 +3,8 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { MobileStackLayout } from '../../../layouts/MobileStackLayout';
 import { Button } from '../../../components/common/Button';
 import { useCart } from '../../../hooks/useCart';
+import { useQueryClient } from '@tanstack/react-query';
+import { useNotificationStore } from '../../../store/notificationStore';
 import { useAuth } from '../../../hooks/useAuth';
 import { orderService } from '../../../services/orderService';
 import { COLORS, RADIUS, SPACING } from '../../../styles/variables';
@@ -13,27 +15,31 @@ import { formatCurrency } from '../../../utils/formatCurrency';
 export const OrderConfirmationScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { items, draftShipping, subtotal, shippingFee, total, clearCart, addOrder } = useCart();
   const { user } = useAuth();
-  const [paymentMethod, setPaymentMethod] = useState<'COD' | 'BANK_TRANSFER'>('COD');
+  const queryClient = useQueryClient();
+  const showToast = useNotificationStore(s => s.showToast);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmitOrder = async () => {
     if (submitting) return;
+    if (!user || !items.length) {
+      showToast('Kiểm tra đăng nhập và giỏ hàng trước khi đặt.', 'ERROR');
+      return;
+    }
     setSubmitting(true);
     try {
       const order = await orderService.createOrder({
-        userId: user?.id ?? 'u-001',
+        userId: user.id,
         items,
         shippingInformation: draftShipping,
-        paymentMethod,
+        paymentMethod: 'COD',
       });
       addOrder(order);
       clearCart();
+      void queryClient.invalidateQueries({ queryKey: ['products'] });
       navigation.replace('OrderSuccess', { order });
-    } catch (err: any) {
-      navigation.navigate('PaymentFailed', {
-        amount: total,
-        reason: err?.message || 'Thanh toán không thành công',
-      });
+    } catch (err) {
+      void queryClient.invalidateQueries({ queryKey: ['products'] });
+      showToast(err instanceof Error ? err.message : 'Không thể đặt đơn. Vui lòng thử lại.', 'ERROR');
     } finally {
       setSubmitting(false);
     }
@@ -71,21 +77,8 @@ export const OrderConfirmationScreen: React.FC<{ navigation: any }> = ({ navigat
 
         <View style={styles.card}>
           <Text style={TYPOGRAPHY.h3}>Phương thức thanh toán</Text>
-          {[
-            { key: 'COD', label: 'Thanh toán khi nhận hàng (COD)' },
-            { key: 'BANK_TRANSFER', label: 'Chuyển khoản ngân hàng' },
-          ].map((m) => (
-            <TouchableOpacity
-              key={m.key}
-              onPress={() => setPaymentMethod(m.key as any)}
-              style={[
-                styles.methodOption,
-                paymentMethod === m.key && styles.methodOptionActive,
-              ]}
-            >
-              <Text style={TYPOGRAPHY.body}>{m.label}</Text>
-            </TouchableOpacity>
-          ))}
+          <Text style={TYPOGRAPHY.body}>Thanh toán khi nhận hàng (COD)</Text>
+          <Text style={TYPOGRAPHY.caption}>Đơn thử nghiệm. Không giao hàng hoặc thu tiền thật.</Text>
         </View>
 
         <View style={styles.card}>
@@ -129,15 +122,4 @@ const styles = StyleSheet.create({
   },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   itemRow: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: COLORS.border },
-  methodOption: {
-    marginTop: 10,
-    padding: 12,
-    borderRadius: RADIUS.button,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  methodOptionActive: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primarySoft,
-  },
 });

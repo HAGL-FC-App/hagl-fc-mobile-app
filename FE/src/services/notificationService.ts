@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Match, AppNotification } from '../types/models';
-import { API_CONFIG, apiRequest } from './apiClient';
+import { API_CONFIG } from './apiClient';
+import { matchService } from './matchService';
 import { MOCK_NOTIFICATIONS } from './mockDatabase';
 
 export async function scheduleMatchReminder(match: Match): Promise<void> {
@@ -49,7 +50,11 @@ export async function cancelMatchReminder(matchId: string): Promise<void> {
 export const notificationService = {
   async getNotifications(): Promise<AppNotification[]> {
     if (!API_CONFIG.useMock) {
-      return apiRequest<AppNotification[]>('/notifications');
+      const news = await matchService.getNews();
+      return news.map(item => ({
+        id: item.id, title: item.title, body: item.summary || item.content,
+        createdAt: item.publishedAt, read: false,
+      }));
     }
     return MOCK_NOTIFICATIONS;
   },

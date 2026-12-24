@@ -8,5 +8,5 @@
       ]
     }
   },
-  "exclude": ["admin-web"]
+  "exclude": ["admin-web", "dist", "node_modules", "android", "ios"]
 }

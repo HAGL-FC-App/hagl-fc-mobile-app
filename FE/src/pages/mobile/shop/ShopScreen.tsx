@@ -111,7 +111,7 @@ export const ShopScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               <Text style={styles.seasonPillText}>• MÙA GIẢI 2024/25</Text>
             </View>
             <View style={styles.discountPill}>
-              <Text style={styles.discountPillText}>-15% FAN CLUB</Text>
+              <Text style={styles.discountPillText}>HAGL FC</Text>
             </View>
           </View>
           <Text style={styles.heroEyebrow}>PLAYER AUTHENTIC EDITION</Text>
@@ -187,7 +187,7 @@ export const ShopScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       </View>
       <View style={{ flex: 1 }}>
         <Text style={TYPOGRAPHY.h3}>Đặc quyền Hội Viên HAGL</Text>
-        <Text style={TYPOGRAPHY.caption}>Miễn phí giao hàng đơn từ 500k & giảm 15%</Text>
+        <Text style={TYPOGRAPHY.caption}>Miễn phí giao hàng cho đơn từ 500.000₫</Text>
       </View>
       <ChevronRight color={COLORS.primaryDark} size={18} />
     </TouchableOpacity>

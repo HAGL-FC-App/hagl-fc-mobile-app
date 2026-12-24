@@ -14,6 +14,7 @@ interface CartState {
   clearCart: () => void;
   toggleWishlist: (productId: string) => void;
   setDraftShipping: (info: ShippingInformation) => void;
+  replaceOrders: (orders: Order[]) => void;
   addOrder: (order: Order) => void;
   markOrderCancelled: (orderId: string) => void;
 }
@@ -67,19 +68,22 @@ export const useCartStore = create<CartState>()(
             : [...state.wishlistIds, productId],
         })),
       setDraftShipping: (draftShipping) => set({ draftShipping }),
+      replaceOrders: (orders) => set({ orders }),
       addOrder: (order) =>
         set((state) => ({
-          orders: [order, ...state.orders],
+          orders: [order, ...state.orders.filter(o => o.id !== order.id)],
         })),
       markOrderCancelled: (orderId) =>
         set((state) => ({
           orders: state.orders.map((o) =>
-            o.id === orderId ? { ...o, orderStatus: 'CANCELLED' } : o
+            o.id === orderId ? { ...o, orderStatus: 'CANCELLED', canCancel: false } : o
           ),
         })),
     }),
     {
       name: 'hagl-mobile-cart',
+      version: 1,
+      partialize: ({ items, wishlistIds }) => ({ items, wishlistIds }),
       storage: createJSONStorage(() => AsyncStorage),
     }
   )

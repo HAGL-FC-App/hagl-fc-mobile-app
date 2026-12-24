@@ -152,6 +152,7 @@ export interface HomeData {
 export type ProductCategory = 'JERSEY' | 'TRAINING' | 'ACCESSORY';
 
 export interface ProductVariant {
+  price?: number;
   id: string;
   size: string;
   color?: string;
@@ -210,6 +211,7 @@ export interface Order {
   paymentMethod: 'COD' | 'BANK_TRANSFER';
   paymentStatus: 'UNPAID' | 'PAID' | 'FAILED';
   orderStatus: OrderStatus;
+  canCancel?: boolean;
   createdAt: string;
 }
 

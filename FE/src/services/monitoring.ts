@@ -18,10 +18,9 @@ export function initMonitoring(): void {
     enableLogs: true,
     enableAutoSessionTracking: true,
     attachStacktrace: true,
-    replaysSessionSampleRate: 0.1,
-    replaysOnErrorSampleRate: 1.0,
+    replaysSessionSampleRate: 0,
+    replaysOnErrorSampleRate: 0,
     integrations: [
-      Sentry.mobileReplayIntegration(),
       Sentry.reactNavigationIntegration(),
     ],
   });
@@ -34,6 +33,7 @@ export function setMonitoringUser(user: { id: string } | null): void {
 
 export function trackScreenView(screenName: string): void {
   if (!SENTRY_DSN || !screenName) return;
+  Sentry.logger.info('screen_view', { screen: screenName });
   Sentry.addBreadcrumb({
     category: 'navigation',
     message: `Screen viewed: ${screenName}`,
@@ -62,6 +62,7 @@ export function trackApiRequest(
   durationMs: number
 ): void {
   if (!SENTRY_DSN) return;
+  Sentry.logger.info('api_result', { method, status, durationMs });
   Sentry.addBreadcrumb({
     category: 'http',
     type: 'http',

@@ -1,0 +1,77 @@
+name: Android pilot
+on:
+  push:
+    branches: [Dung, main]
+    paths:
+      - 'FE/**'
+      - '!FE/admin-web/**'
+      - '.github/workflows/android-pilot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: FE
+    env:
+      EXPO_PUBLIC_API_BASE_URL: https://hagl-fc-api-2w22.onrender.com/api/v1
+      EXPO_PUBLIC_USE_MOCK: 'false'
+      EXPO_PUBLIC_SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+      SENTRY_DISABLE_NATIVE_DEBUG_UPLOAD: 'true'
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: FE/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Check client
+        run: |
+          npm ci --include=dev --no-audit --no-fund
+          npm run typecheck
+          EAS_BUILD_PROFILE=preview node check-api.cjs
+      - name: Generate Android project
+        run: |
+          npx --no-install expo prebuild --platform android --no-install
+          chmod +x android/gradlew
+      - name: Assemble and verify a single pilot APK
+        run: |
+          cd android
+          # Disposable pilot key, never reuse the public template debug key.
+          export PILOT_PASSWORD="$(openssl rand -hex 24)"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/pilot.p12" -storepass:env PILOT_PASSWORD -alias pilot -keyalg RSA -keysize 3072 -validity 365 -dname "CN=HAGL FC Pilot"
+          sed -i "s|storeFile file('debug.keystore')|storeFile file(System.getenv('RUNNER_TEMP') + '/pilot.p12')|; s|'androiddebugkey'|'pilot'|; s|Password 'android'|Password System.getenv('PILOT_PASSWORD')|g" app/build.gradle
+          grep -q pilot.p12 app/build.gradle
+          ./gradlew :app:assembleRelease --no-daemon --max-workers 2 -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8"
+          build_tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          cp app/build/outputs/apk/release/app-release.apk ../HAGL-FC.apk
+          cd ..
+          "$build_tools/apksigner" verify --verbose --min-sdk-version 33 HAGL-FC.apk
+          "$build_tools/aapt" dump badging HAGL-FC.apk > badging.txt
+          grep -E '^(package:|sdkVersion:|targetSdkVersion:|native-code:)' badging.txt
+          min_sdk="$(awk -F"'" '/^sdkVersion:/ {print $2}' badging.txt)"
+          test "$min_sdk" -le 33
+          unzip -l HAGL-FC.apk > files.txt
+          grep 'assets/index.android.bundle' files.txt
+          echo "$GITHUB_SHA" > commit.txt
+          sha256sum HAGL-FC.apk > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HAGL-FC-${{ github.sha }}
+          path: |
+            FE/HAGL-FC.apk
+            FE/SHA256SUMS
+            FE/commit.txt
+          if-no-files-found: error
+          compression-level: 0

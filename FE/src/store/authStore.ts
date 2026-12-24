@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useCartStore } from './cartStore';
 import { User } from '../types/models';
 
 interface AuthState {
@@ -48,7 +49,10 @@ export const useAuthStore = create<AuthState>()(
             ? state.votedMvpPlayerIds
             : [...state.votedMvpPlayerIds, playerId],
         })),
-      logout: () => set({ user: null, token: null, refreshToken: null }),
+      logout: () => {
+        useCartStore.setState(useCartStore.getInitialState());
+        set({ user: null, token: null, refreshToken: null, followedPlayerIds: [], votedMvpPlayerIds: [] });
+      },
     }),
     {
       name: 'hagl-mobile-auth',

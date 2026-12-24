@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Award, Image as ImageIcon, ShoppingCart, Trash2, Truck } from 'lucide-react-native';
+import { Image as ImageIcon, ShoppingCart, Trash2, Truck } from 'lucide-react-native';
 import { MobileStackLayout } from '../../../layouts/MobileStackLayout';
 import { Button } from '../../../components/common/Button';
 import { useCart } from '../../../hooks/useCart';
@@ -14,12 +14,9 @@ import { formatCurrency } from '../../../utils/formatCurrency';
 export const CartScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const { items, subtotal, shippingFee, total, updateQuantity, removeItem } = useCart();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const productsQuery = useProducts();
 
-  const isGoldMember = user?.membershipLevel === 'GOLD';
-  const memberDiscount = isGoldMember ? Math.round(subtotal * 0.15) : 0;
-  const finalTotal = Math.max(0, total - memberDiscount);
   const progress = Math.min(1, subtotal / 500000);
   const suggestions = (productsQuery.data ?? []).slice(0, 2);
 
@@ -165,22 +162,6 @@ export const CartScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               </View>
             ))}
 
-            {isGoldMember ? (
-              <View style={styles.memberCard}>
-                <View style={styles.memberIcon}>
-                  <Award color={COLORS.textPrimary} size={18} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.memberEyebrow}>ƯU ĐÃI HỘI VIÊN • Tự động</Text>
-                  <Text style={[TYPOGRAPHY.body, { fontWeight: '700' }]}>
-                    Giảm 15% Hội viên Vàng HAGL
-                  </Text>
-                </View>
-                <Text style={{ color: COLORS.danger, fontWeight: '800' }}>
-                  -{formatCurrency(memberDiscount)}
-                </Text>
-              </View>
-            ) : null}
 
             {/* Tom tat thanh toan theo Page 3 mockup */}
             <View style={styles.summaryCard}>
@@ -191,14 +172,6 @@ export const CartScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                   {formatCurrency(subtotal)}
                 </Text>
               </View>
-              {memberDiscount > 0 ? (
-                <View style={styles.summaryLine}>
-                  <Text style={TYPOGRAPHY.body}>Giảm giá Hội viên (15%)</Text>
-                  <Text style={[TYPOGRAPHY.body, { color: COLORS.danger, fontWeight: '700' }]}>
-                    -{formatCurrency(memberDiscount)}
-                  </Text>
-                </View>
-              ) : null}
               <View style={styles.summaryLine}>
                 <Text style={TYPOGRAPHY.body}>Phí vận chuyển</Text>
                 <Text style={[TYPOGRAPHY.body, { color: COLORS.primaryDark, fontWeight: '700' }]}>
@@ -208,7 +181,7 @@ export const CartScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               <View style={styles.totalBox}>
                 <Text style={TYPOGRAPHY.h3}>Tổng cộng</Text>
                 <Text style={[TYPOGRAPHY.h2, { color: COLORS.danger }]}>
-                  {formatCurrency(finalTotal)}
+                  {formatCurrency(total)}
                 </Text>
               </View>
             </View>
@@ -334,25 +307,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   qtyBtnPlus: { backgroundColor: COLORS.primary },
-  memberCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: '#FEF3C7',
-    borderRadius: RADIUS.card,
-    padding: 12,
-    marginTop: 4,
-    marginBottom: SPACING.md,
-  },
-  memberIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  memberEyebrow: { fontSize: 10, fontWeight: '800', color: COLORS.primaryDark },
   summaryCard: {
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.card,

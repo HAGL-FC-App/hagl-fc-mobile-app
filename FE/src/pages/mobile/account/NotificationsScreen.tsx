@@ -1,23 +1,23 @@
-import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MobileStackLayout } from '../../../layouts/MobileStackLayout';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { notificationService } from '../../../services/notificationService';
-import { AppNotification } from '../../../types/models';
 import { COLORS, RADIUS, SPACING } from '../../../styles/variables';
 import { TYPOGRAPHY } from '../../../styles/typography';
 import { formatDateTime } from '../../../utils/formatDate';
 
 export const NotificationsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
-  const [list, setList] = useState<AppNotification[]>([]);
-
-  useEffect(() => {
-    notificationService.getNotifications().then(setList);
-  }, []);
+  const { data: list = [], isLoading, isError, refetch } = useQuery({
+    queryKey: ['club-updates'], queryFn: notificationService.getNotifications,
+  });
 
   return (
     <MobileStackLayout title="Thông Báo" onBack={() => navigation.goBack()}>
-      {list.length === 0 ? (
+      {isLoading ? <ActivityIndicator /> : isError ? (
+        <EmptyState isError title="Không tải được thông báo" description="Kiểm tra kết nối và thử lại." actionLabel="Thử lại" onAction={() => refetch()} />
+      ) : list.length === 0 ? (
         <EmptyState title="Chưa có thông báo" description="Các cập nhật mới từ CLB sẽ hiển thị tại đây." />
       ) : (
         <ScrollView contentContainerStyle={{ padding: SPACING.md }}>

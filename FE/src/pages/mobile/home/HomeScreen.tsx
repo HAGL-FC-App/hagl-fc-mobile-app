@@ -302,14 +302,13 @@ export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             <View style={styles.promoGoldPill}>
               <Text style={styles.promoGoldPillText}>HỘI VIÊN FC</Text>
             </View>
-            <Text style={styles.promoSubBadge}>ƯU ĐÃI ĐỘC QUYỀN</Text>
+            <Text style={styles.promoSubBadge}>HAGL FC</Text>
           </View>
           <Text style={[TYPOGRAPHY.h2, { color: '#FFFFFF', marginTop: 8 }]}>
             Đồng hành cùng đội bóng phố Núi
           </Text>
           <Text style={[TYPOGRAPHY.body, { color: '#CBD5E1', marginTop: 6, lineHeight: 20 }]}>
-            Theo dõi lịch thi đấu chính thức & sở hữu áo đấu HAGL 2024/25 với chiết khấu 15% cho
-            Hội viên Vàng.
+            Theo dõi lịch thi đấu và khám phá bộ sưu tập áo đấu HAGL.
           </Text>
           <View style={styles.promoActions}>
             <TouchableOpacity

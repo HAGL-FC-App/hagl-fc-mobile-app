@@ -4,6 +4,8 @@ import { API_CONFIG, apiRequest } from './apiClient';
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const orderService = {
+  listOrders: () => apiRequest<Order[]>('/orders'),
+
   async createOrder(params: {
     userId: string;
     items: CartItem[];
