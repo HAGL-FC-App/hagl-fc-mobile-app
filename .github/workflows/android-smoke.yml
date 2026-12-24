@@ -1,0 +1,70 @@
+name: Android 13 smoke test
+on:
+  push:
+    branches: [Dung]
+    paths: ['.github/workflows/android-smoke.yml']
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: Successful Android pilot run ID
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: read
+jobs:
+  android-33:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      BUILD_RUN: ${{ inputs.build_run || '51598261349' }}
+    steps:
+      - name: Identify the signed pilot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$BUILD_RUN" =~ ^[0-9]+$ ]]
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN")
+          jq -e '.conclusion == "success" and .path == ".github/workflows/android-pilot.yml" and .event != "pull_request" and (.head_branch == "Dung" or .head_branch == "main")' <<< "$run"
+          jq -r '"PILOT_SHA=" + .head_sha' <<< "$run" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v5
+        with:
+          name: HAGL-FC-${{ env.PILOT_SHA }}
+          github-token: ${{ github.token }}
+          run-id: ${{ env.BUILD_RUN }}
+      - name: Verify checksum and prepare Android 13
+        run: |
+          test "$(cat commit.txt)" = "$PILOT_SHA"
+          sha256sum -c SHA256SUMS
+          sudo chmod 666 /dev/kvm
+          sdkmanager --install "platform-tools" "emulator" "system-images;android-33;google_apis;x86_64" > "$RUNNER_TEMP/sdk.log"
+          echo no | avdmanager create avd -n pilot -k "system-images;android-33;google_apis;x86_64" -d pixel_5
+      - name: Install and launch the APK without Metro
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -avd pilot -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 180 adb wait-for-device
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
+          adb shell input keyevent 82
+          adb shell getprop ro.build.version.sdk | grep -w 33
+          adb install HAGL-FC.apk
+          adb shell am start -W -n com.haglfc.fanclub/.MainActivity
+          for n in {1..38}; do
+            sleep 3
+            adb shell uiautomator dump /sdcard/ui.xml >/dev/null || continue
+            adb exec-out cat /sdcard/ui.xml > ui.xml
+            if grep -q 'Chào Fan HAGL' ui.xml && grep -Eq 'Hoàng Anh Gia Lai|Pleiku' ui.xml; then
+              echo "App opened on API 33"
+              adb exec-out screencap -p > home-android13.png
+              exit 0
+            fi
+          done
+          adb exec-out screencap -p > failure-android13.png
+          adb logcat -d -s AndroidRuntime:E ReactNativeJS:E | tail -80
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-13-preview
+          path: '*-android13.png'
+          if-no-files-found: warn
