@@ -15,7 +15,7 @@ Tài liệu khai báo mức độ sử dụng AI trong quá trình phát triển
 | **Frontend (Mobile App)** | Antigravity (Gemini) — L2 | Hỗ trợ đồng bộ API client, tích hợp công cụ giám sát Sentry và hoàn thiện giao diện các màn hình | Tùy chỉnh giao diện, kết nối dữ liệu thực tế, kiểm tra TypeScript và kiểm thử trực tiếp trên thiết bị Android | Nguyễn Minh Chiến, Đặng Đình Thiên Quân |
 | **Web Portal (Admin)** | Antigravity (Gemini) — L2 | Hỗ trợ đồng bộ API quản trị và xây dựng khung giao diện các phân hệ quản lý | Kiểm thử phân quyền đăng nhập Admin, thao tác thêm/sửa/xóa dữ liệu và xác minh đồng bộ sang Mobile App | Nguyễn Minh Chiến, Đặng Đình Thiên Quân |
 | **Triển khai Render & Android Pilot** | OpenAI Codex — L2 | Sinh cấu hình `render.yaml`, `BE/Dockerfile`, `BE/prisma/seed.mjs`, workflow build APK và luồng kiểm tra tồn kho | Quyết định cấu hình Render Free, chạy kiểm thử tự động; nhóm rà soát và kiểm chứng trực tiếp trên Android | Nguyễn Đăng Dũng |
-| **Tổng hợp báo cáo LaTeX** | Antigravity (Gemini) — L1 | Hỗ trợ định dạng cấu trúc LaTeX từ dữ liệu thật của nhóm | Cung cấp số liệu khảo sát, ảnh Sentry và tự rà soát toàn bộ nội dung trước khi nộp | Nguyễn Minh Chiến, Đặng Đình Thiên Quân |
+| **Tổng hợp báo cáo LaTeX** | Antigravity (Gemini) — L1 | Hỗ trợ định dạng cấu trúc LaTeX từ dữ liệu thật của nhóm | Cung cấp số liệu khảo sát, ảnh Sentry và tự rà soát toàn bộ nội dung trước khi nộp | Nguyễn Minh Chiến |
 
 ## Chi tiết phạm vi Triển khai & Thử nghiệm Android trên Render
 
