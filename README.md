@@ -4,9 +4,11 @@
 
 ## Bản thử Android 1.0.0
 
-[Hướng dẫn cài đặt, kiểm thử và bàn giao](docs/android-pilot.md) · [Các bản build](https://github.com/HAGL-FC-App/hagl-fc-mobile-app/actions/workflows/android-pilot.yml) · [API Render](https://hagl-fc-api-2w22.onrender.com/api/v1/home)
+[Hướng dẫn cài đặt, kiểm thử và bàn giao](docs/android-pilot.md) · [Các bản build](https://github.com/HAGL-FC-App/hagl-fc-mobile-app/actions/workflows/android-pilot.yml) · [API Render](https://hagl-fc-api-2w22.onrender.com/api/v1/home) · [Sentry Dashboard](https://chien-1q.sentry.io/)
 
 Bản thử dùng dữ liệu minh họa và chỉ nhận đơn COD mô phỏng. Không giao hàng hay thu tiền. Phục hồi mật khẩu cần cấu hình SMTP, URL đặt lại và bật EXPO_PUBLIC_PASSWORD_RESET khi build. Xem [khai báo hỗ trợ AI](AI_ASSISTANCE.md) cho thay đổi trên nhánh Dung.
+
+Đường dẫn file apk cho người dùng thử ứng dụng: [APK](https://drive.google.com/file/d/1R7rqHH7slxuB-7fYoR9huZwbFlYhf1Hw/view?usp=sharing)
 
 ## Cấu trúc dự án
 
