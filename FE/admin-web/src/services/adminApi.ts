@@ -198,6 +198,7 @@ interface ApiMatch {
   homeTeam?: string | { id?: string; name?: string };
   awayTeam?: string | { id?: string; name?: string };
   competition?: string | { id?: string; name?: string; season?: string };
+  matchday?: number | null;
   round?: string | null;
   kickoffAt?: string;
   date?: string;
@@ -542,7 +543,7 @@ function normalizeMatch(match: ApiMatch): AdminMatch {
     homeTeam: nameOf(match.homeTeam),
     awayTeam: nameOf(match.awayTeam),
     competition: nameOf(match.competition),
-    round: match.round ?? (competition?.season ? `Mùa ${competition.season}` : ''),
+    round: match.matchday ? `Vòng ${match.matchday}` : (match.round ?? ''),
     date: match.kickoffAt ?? match.date ?? '',
     venue: match.venue ?? '',
     status,
@@ -737,6 +738,7 @@ export const adminApi = {
         competitionId,
         homeTeamId,
         awayTeamId,
+        matchday: match.round ? Number(match.round.replace(/^vòng\s*/i, '')) : null,
         kickoffAt: match.date,
         venue: match.venue || undefined,
         status: match.status === 'UPCOMING' ? 'SCHEDULED' : match.status,

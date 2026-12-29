@@ -47,6 +47,7 @@ interface ApiMatch {
   awayTeamId?: string;
   competition?: Relation;
   competitionName?: string;
+  matchday?: number | null;
   round?: string | null;
   kickoffAt?: string;
   date?: string;
@@ -187,8 +188,8 @@ export function normalizeMatch(match: ApiMatch): Match {
     awayTeam: relationName(match.awayTeam, 'Đội khách'),
     homeTeamLogo: relationLogo(match.homeTeam),
     awayTeamLogo: relationLogo(match.awayTeam),
-    competition: relationName(match.competition, match.competitionName ?? 'Giải đấu'),
-    round: match.round ?? (competitionObj?.season ? `Mùa ${competitionObj.season}` : ''),
+    competition: [relationName(match.competition, match.competitionName ?? 'Giải đấu'), competitionObj?.season].filter(Boolean).join(' '),
+    round: match.matchday ? `Vòng ${match.matchday}` : (match.round ?? ''),
     date: match.kickoffAt ?? match.date ?? '',
     venue: match.venue ?? 'Đang cập nhật sân vận động',
     status,

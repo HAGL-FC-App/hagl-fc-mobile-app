@@ -1,5 +1,7 @@
+import { useLeagueSeason } from '../../../hooks/useLeagueSeason';
 import React from 'react';
-import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { PlayerPortrait } from '../../../components/mobile/PlayerPortrait';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Calendar, Clock, Heart, MapPin, Shield, Trophy, Zap } from 'lucide-react-native';
 import { MobileStackLayout } from '../../../layouts/MobileStackLayout';
 import { Skeleton } from '../../../components/common/Skeleton';
@@ -16,6 +18,7 @@ export const PlayerDetailScreen: React.FC<{ route: any; navigation: any }> = ({
   route,
   navigation,
 }) => {
+  const season = useLeagueSeason();
   const { playerId } = route.params;
   const { data: player, isLoading, isError, refetch } = usePlayerDetail(playerId);
   const {
@@ -97,7 +100,7 @@ export const PlayerDetailScreen: React.FC<{ route: any; navigation: any }> = ({
 
             <View style={styles.heroBody}>
               <View style={styles.portraitWrap}>
-                <Image source={{ uri: player.avatar }} style={styles.portrait} />
+                <PlayerPortrait uri={player.avatar} name={player.name} style={styles.portrait} />
                 <View style={styles.portraitNum}>
                   <Text style={styles.portraitNumText}>#{player.shirtNumber}</Text>
                 </View>
@@ -120,9 +123,9 @@ export const PlayerDetailScreen: React.FC<{ route: any; navigation: any }> = ({
             <>
               <View style={styles.sectionTitleRow}>
                 <View style={styles.goldBar} />
-                <Text style={[TYPOGRAPHY.h3, { flex: 1 }]}>Thống kê V-League 2024/25</Text>
+                <Text style={[TYPOGRAPHY.h3, { flex: 1 }]}>Thống kê V-League{season ? ` ${season}` : ''}</Text>
                 <View style={styles.seasonTag}>
-                  <Text style={TYPOGRAPHY.caption}>Mùa giải hiện tại</Text>
+                  <Text style={TYPOGRAPHY.caption}>{season ? 'Mùa giải hiện tại' : 'V-League 1'}</Text>
                 </View>
               </View>
 

@@ -156,7 +156,7 @@ function parseLocalDateTime(date: string, time: string) {
 const toForm = (match?: AdminMatch): MatchForm => ({
   homeTeam: match?.homeTeam ?? '',
   awayTeam: match?.awayTeam ?? '',
-  competition: match?.competition ?? '',
+  competition: match?.competitionId ?? match?.competition ?? '',
   round: match?.round ?? '',
   date: match?.date
     ? `${new Date(match.date).getFullYear()}-${String(new Date(match.date).getMonth() + 1).padStart(2, '0')}-${String(new Date(match.date).getDate()).padStart(2, '0')}`
@@ -575,6 +575,10 @@ export function AdminApp() {
     if (form.homeTeam.trim() && form.homeTeam.trim() === form.awayTeam.trim()) {
       errors.awayTeam = 'Đội nhà và đội khách phải khác nhau.';
     }
+    if (!/^(?:vòng\s*)?[1-9]\d*$/i.test(form.round.trim()) ||
+        Number(form.round.trim().replace(/^vòng\s*/i, '')) > 2147483647) {
+      errors.round = 'Nhập số vòng hợp lệ, ví dụ 14.';
+    }
     const matchDate = parseLocalDateTime(form.date, form.time);
     if (form.date && form.time && !matchDate) {
       errors.date = 'Ngày giờ thi đấu không hợp lệ.';
@@ -594,7 +598,7 @@ export function AdminApp() {
       const current = matchDialog === 'edit' ? detailTarget : null;
       const selectedHome = teams.find((t) => t.name === form.homeTeam.trim());
       const selectedAway = teams.find((t) => t.name === form.awayTeam.trim());
-      const selectedComp = competitions.find((c) => c.name === form.competition.trim());
+      const selectedComp = competitions.find((c) => c.id === form.competition.trim());
       const saved: AdminMatch = {
         id: current?.id ?? `new-${Date.now()}`,
         homeTeamId: selectedHome?.id ?? current?.homeTeamId,
@@ -602,7 +606,7 @@ export function AdminApp() {
         competitionId: selectedComp?.id ?? current?.competitionId,
         homeTeam: form.homeTeam.trim(),
         awayTeam: form.awayTeam.trim(),
-        competition: form.competition.trim(),
+        competition: selectedComp?.name ?? current?.competition ?? form.competition.trim(),
         round: form.round.trim(),
         date: matchDate.toISOString(),
         venue: form.venue.trim(),
@@ -1056,7 +1060,7 @@ export function AdminApp() {
                   <select value={form.competition} onChange={(event) => setForm({ ...form, competition: event.target.value })}>
                     <option value="">-- Chọn giải đấu --</option>
                     {competitions.map((comp) => (
-                      <option key={comp.id} value={comp.name}>{comp.name} ({comp.season})</option>
+                      <option key={comp.id} value={comp.id}>{comp.name} ({comp.season})</option>
                     ))}
                   </select>
                 ) : (

@@ -50,9 +50,9 @@ const MOCK_STAFF: StaffMember[] = [
 ];
 
 function formatDob(value?: string | null): string {
-  if (!value) return 'Đang cập nhật';
+  if (!value?.trim()) return 'Đang cập nhật';
   const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return value;
+  if (Number.isNaN(d.getTime())) return 'Đang cập nhật';
   const day = String(d.getDate()).padStart(2, '0');
   const month = String(d.getMonth() + 1).padStart(2, '0');
   return `${day}/${month}/${d.getFullYear()}`;
@@ -66,7 +66,7 @@ function normalizePlayer(raw: ApiPlayer): Player {
     shirtNumber: raw.shirtNumber,
     position,
     positionLabel: POSITION_LABELS[position] ?? position,
-    nationality: raw.nationality ?? 'Việt Nam',
+    nationality: raw.nationality?.trim() || 'Đang cập nhật',
     dateOfBirth: formatDob(raw.dateOfBirth),
     height:
       raw.height != null
@@ -80,7 +80,7 @@ function normalizePlayer(raw: ApiPlayer): Player {
           ? `${raw.weight} kg`
           : raw.weight
         : undefined,
-    avatar: raw.avatar ?? '',
+    avatar: raw.avatar?.trim() || '',
     biography: raw.biography ?? '',
     status: raw.status ?? 'ACTIVE',
   };

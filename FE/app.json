@@ -2,7 +2,7 @@
   "expo": {
     "name": "HAGL Fan Club",
     "slug": "hagl-fan-club",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "splash": {
@@ -13,6 +13,7 @@
       "bundleIdentifier": "com.haglfc.fanclub"
     },
     "android": {
+      "versionCode": 2,
       "package": "com.haglfc.fanclub",
       "adaptiveIcon": {
         "backgroundColor": "#F59E0B"

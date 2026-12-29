@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { PlayerPortrait } from './PlayerPortrait';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { Player } from '../../types/models';
 import { COLORS, RADIUS, SPACING } from '../../styles/variables';
@@ -30,7 +31,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({ player, onPress }) => {
   return (
     <TouchableOpacity style={styles.card} activeOpacity={0.9} onPress={onPress}>
       <View style={styles.imageWrap}>
-        <Image source={{ uri: player.avatar }} style={styles.avatar} />
+        <PlayerPortrait uri={player.avatar} name={player.name} style={styles.avatar} />
         {topHighlight ? (
           <View
             style={[

@@ -1,3 +1,4 @@
+import { useLeagueSeason } from '../../../hooks/useLeagueSeason';
 import React, { useState } from 'react';
 import {
   FlatList,
@@ -39,6 +40,7 @@ const CATEGORIES: { key: 'ALL' | ProductCategory; label: string }[] = [
 ];
 
 export const ShopScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
+  const season = useLeagueSeason();
   const [keyword, setKeyword] = useState('');
   const [category, setCategory] = useState<'ALL' | ProductCategory>('ALL');
   const { data, isLoading, isError, refetch } = useProducts();
@@ -108,7 +110,7 @@ export const ShopScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         >
           <View style={styles.heroBannerTop}>
             <View style={styles.seasonPill}>
-              <Text style={styles.seasonPillText}>• MÙA GIẢI 2024/25</Text>
+              <Text style={styles.seasonPillText}>{season ? `• MÙA GIẢI ${season}` : '• CỬA HÀNG'}</Text>
             </View>
             <View style={styles.discountPill}>
               <Text style={styles.discountPillText}>HAGL FC</Text>

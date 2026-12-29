@@ -1,3 +1,4 @@
+import { useLeagueSeason } from '../../../hooks/useLeagueSeason';
 import React, { useState } from 'react';
 import {
   FlatList,
@@ -29,6 +30,7 @@ const POSITIONS: { key: 'ALL' | PlayerPosition; label: string }[] = [
 ];
 
 export const TeamScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
+  const season = useLeagueSeason();
   const [pos, setPos] = useState<'ALL' | PlayerPosition>('ALL');
   const [keyword, setKeyword] = useState('');
   const [showStaffModal, setShowStaffModal] = useState(false);
@@ -76,7 +78,7 @@ export const TeamScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.clubSeason}>
-              MÙA GIẢI 2024/25 • <Text style={{ color: COLORS.danger }}>V-LEAGUE 1</Text>
+              {season ? `MÙA GIẢI ${season} • ` : ''}<Text style={{ color: COLORS.danger }}>V-LEAGUE 1</Text>
             </Text>
             <Text style={TYPOGRAPHY.h2}>CLB Hoàng Anh Gia Lai</Text>
             <Text style={TYPOGRAPHY.caption}>Thành lập 2001 • Bản sắc phố Núi Pleiku</Text>

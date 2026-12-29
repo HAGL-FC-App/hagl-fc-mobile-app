@@ -117,6 +117,12 @@ export const MatchDetailScreen: React.FC<{ route: any; navigation: any }> = ({
     }
   };
 
+  const [side, setSide] = useState<'HOME' | 'AWAY'>('HOME');
+  const starters = match?.lineup?.startingXI ?? [];
+  const bothTeams = starters.some(s => s.team === 'HOME') && starters.some(s => s.team === 'AWAY');
+  const selectedSide = bothTeams ? side : (starters[0]?.team ?? 'HOME');
+  const onSelectedSide = (s: MatchLineupSlot) => !bothTeams || s.team === selectedSide;
+  const substitutes = match?.lineup?.substitutes.filter(onSelectedSide) ?? [];
   const renderPitch = (greenPitch: boolean) => {
     if (!match?.lineup?.startingXI.length) {
       return (
@@ -125,7 +131,7 @@ export const MatchDetailScreen: React.FC<{ route: any; navigation: any }> = ({
         </Text>
       );
     }
-    const rows = groupLineupRows(match.lineup.startingXI);
+    const rows = groupLineupRows(starters.filter(onSelectedSide));
     return (
       <View style={[styles.pitch, greenPitch ? styles.pitchGreen : styles.pitchDark]}>
         <View style={styles.pitchHalfLine} />
@@ -452,7 +458,7 @@ export const MatchDetailScreen: React.FC<{ route: any; navigation: any }> = ({
                   <View style={styles.card}>
                     <View style={styles.cardTitleRow}>
                       <View>
-                        <Text style={TYPOGRAPHY.h3}>{match.homeTeam}</Text>
+                        <Text style={TYPOGRAPHY.h3}>{selectedSide === 'HOME' ? match.homeTeam : match.awayTeam}</Text>
                         {match.lineup?.formation ? (
                           <Text style={TYPOGRAPHY.caption}>
                             Sơ đồ chiến thuật: {match.lineup.formation}
@@ -465,19 +471,32 @@ export const MatchDetailScreen: React.FC<{ route: any; navigation: any }> = ({
                         </View>
                       ) : null}
                     </View>
+                    {bothTeams && (
+                      <View style={styles.cardTitleRow}>
+                        {(['HOME', 'AWAY'] as const).map(team => (
+                          <TouchableOpacity key={team} style={[styles.tabItem, team === side && styles.tabItemActive]}
+                            accessibilityRole="button" accessibilityState={{ selected: team === side }}
+                            onPress={() => setSide(team)}>
+                            <Text style={{ color: team === side ? COLORS.primaryDark : COLORS.textSecondary }}>
+                              {team === 'HOME' ? 'Chủ nhà' : 'Đội khách'}
+                            </Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    )}
                     {renderPitch(true)}
                   </View>
 
-                  {match.lineup?.substitutes.length ? (
+                  {substitutes.length ? (
                     <View style={styles.card}>
                       <View style={styles.cardTitleRow}>
                         <Text style={TYPOGRAPHY.h3}>Cầu thủ dự bị</Text>
                         <Text style={TYPOGRAPHY.caption}>
-                          {match.lineup.substitutes.length} nhân sự
+                          {substitutes.length} nhân sự
                         </Text>
                       </View>
                       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-                        {match.lineup.substitutes.map((sub, idx) => (
+                        {substitutes.map((sub, idx) => (
                           <TouchableOpacity
                             key={`sub-${sub.playerId ?? sub.number}-${idx}`}
                             style={styles.subCard}
