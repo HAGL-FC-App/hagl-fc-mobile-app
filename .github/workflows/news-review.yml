@@ -44,3 +44,22 @@ jobs:
           path: out/
           if-no-files-found: error
           retention-days: 90
+  sync:
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: news-review
+          path: inbox
+      - name: Send unpublished candidates to Admin Web
+        run: python3 tools/news/send-drafts.py

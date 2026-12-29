@@ -137,6 +137,8 @@ def main():
         reports.append(f"{site}: {len(batch)} links, {added} new")
     if not ok:
         raise RuntimeError("All sources unavailable. Keep the last successful queue.")
+    # Use the last successful delivery as the checkpoint. Retrying a batch is safe.
+    (output / "new.json").write_text(json.dumps(queue[count:], ensure_ascii=False), encoding="utf8")
     queue.sort(key=lambda item: item["sourcePublishedAt"], reverse=True)
     for name, content in [("queue", queue), ("retry", retry)]:
         (output / (name + ".json")).write_text(json.dumps(content, ensure_ascii=False, indent=2), encoding="utf8")
