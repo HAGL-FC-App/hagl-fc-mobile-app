@@ -52,10 +52,12 @@ export function TeamManager({
   const [pNumber, setPNumber] = useState('10');
   const [pPos, setPPos] = useState<AdminPlayerPosition>('MF');
   const [pStatus, setPStatus] = useState<AdminPlayerStatus>('ACTIVE');
-  const [pNationality, setPNationality] = useState('Việt Nam');
+  const [pNationality, setPNationality] = useState('');
+  const [pDob, setPDob] = useState('');
+  const [pAvatar, setPAvatar] = useState('');
+  const [staffAvatar, setStaffAvatar] = useState('');
   const [pHeight, setPHeight] = useState('');
   const [pWeight, setPWeight] = useState('');
-  const [pBio, setPBio] = useState('');
   const [pError, setPError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -64,7 +66,6 @@ export function TeamManager({
   const [editingStaff, setEditingStaff] = useState<AdminStaff | null>(null);
   const [sName, setSName] = useState('');
   const [sRole, setSRole] = useState('');
-  const [sBio, setSBio] = useState('');
   const [sError, setSError] = useState('');
 
   // Lineup tab state
@@ -89,10 +90,11 @@ export function TeamManager({
     setPNumber(String(player?.shirtNumber ?? ''));
     setPPos(player?.position ?? 'MF');
     setPStatus(player?.status ?? 'ACTIVE');
-    setPNationality(player?.nationality ?? 'Việt Nam');
+    setPNationality(player?.nationality ?? '');
+    setPDob(player?.dateOfBirth?.slice(0, 10) ?? '');
+    setPAvatar(player?.avatar ?? '');
     setPHeight(player?.height != null ? String(player.height) : '');
     setPWeight(player?.weight != null ? String(player.weight) : '');
-    setPBio(player?.biography ?? '');
     setPError('');
     setPlayerModalOpen(true);
   };
@@ -118,9 +120,10 @@ export function TeamManager({
         position: pPos,
         status: pStatus,
         nationality: pNationality.trim() || undefined,
+        dateOfBirth: pDob || undefined,
+        avatar: pAvatar.trim() || undefined,
         height: pHeight ? Number(pHeight) : undefined,
         weight: pWeight ? Number(pWeight) : undefined,
-        biography: pBio.trim() || undefined,
       });
       await onReload();
       setPlayerModalOpen(false);
@@ -136,7 +139,7 @@ export function TeamManager({
     setEditingStaff(member ?? null);
     setSName(member?.fullName ?? '');
     setSRole(member?.role ?? '');
-    setSBio(member?.biography ?? '');
+    setStaffAvatar(member?.avatar ?? '');
     setSError('');
     setStaffModalOpen(true);
   };
@@ -154,7 +157,7 @@ export function TeamManager({
         id: editingStaff?.id,
         fullName: sName.trim(),
         role: sRole.trim(),
-        biography: sBio.trim() || undefined,
+        avatar: staffAvatar.trim() || undefined,
       });
       await onReload();
       setStaffModalOpen(false);
@@ -297,9 +300,11 @@ export function TeamManager({
                 {filteredPlayers.map((p) => (
                   <tr key={p.id}>
                     <td><strong>#{p.shirtNumber}</strong></td>
-                    <td><strong>{p.fullName}</strong></td>
+                    <td><strong>{p.fullName}</strong>
+                      <small className="cell-sub">{p.dateOfBirth?.slice(0, 10) || 'Thiếu ngày sinh'}{!p.avatar && ' · Thiếu ảnh'}</small>
+                    </td>
                     <td>{POS_LABELS[p.position]}</td>
-                    <td>{p.nationality ?? 'Việt Nam'}</td>
+                    <td>{p.nationality || 'Chưa nhập'}</td>
                     <td>
                       {p.height ? `${p.height} cm` : '—'} / {p.weight ? `${p.weight} kg` : '—'}
                     </td>
@@ -349,7 +354,6 @@ export function TeamManager({
               <tr>
                 <th>HỌ TÊN</th>
                 <th>CHỨC VỤ</th>
-                <th>TIỂU SỬ</th>
                 <th></th>
               </tr>
             </thead>
@@ -358,7 +362,6 @@ export function TeamManager({
                 <tr key={s.id}>
                   <td><strong>{s.fullName}</strong></td>
                   <td>{s.role}</td>
-                  <td>{s.biography ?? '—'}</td>
                   <td>
                     <div className="row-actions">
                       <button className="icon-button" onClick={() => openStaffForm(s)}>
@@ -487,21 +490,25 @@ export function TeamManager({
                   </select>
                 </label>
                 <label className="form-field">
+                  <span>Ngày sinh</span>
+                  <input type="date" value={pDob} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setPDob(e.target.value)} />
+                </label>
+                <label className="form-field">
                   <span>Quốc tịch</span>
                   <input value={pNationality} onChange={(e) => setPNationality(e.target.value)} />
                 </label>
                 <label className="form-field">
                   <span>Chiều cao (cm)</span>
-                  <input type="number" value={pHeight} onChange={(e) => setPHeight(e.target.value)} />
+                  <input type="number" min="1" max="300" step="any" value={pHeight} onChange={(e) => setPHeight(e.target.value)} />
                 </label>
                 <label className="form-field">
                   <span>Cân nặng (kg)</span>
-                  <input type="number" value={pWeight} onChange={(e) => setPWeight(e.target.value)} />
+                  <input type="number" min="1" max="300" step="any" value={pWeight} onChange={(e) => setPWeight(e.target.value)} />
                 </label>
               </div>
               <label className="form-field">
-                <span>Tiểu sử ngắn</span>
-                <input value={pBio} onChange={(e) => setPBio(e.target.value)} />
+                <span>Liên kết ảnh cầu thủ</span>
+                <input type="url" placeholder="https://…" value={pAvatar} onChange={(e) => setPAvatar(e.target.value)} />
               </label>
               {pError ? <div className="inline-error">{pError}</div> : null}
               <div className="modal-actions">
@@ -536,8 +543,8 @@ export function TeamManager({
                 <input value={sRole} onChange={(e) => setSRole(e.target.value)} placeholder="HLV trưởng, Trợ lý HLV..." />
               </label>
               <label className="form-field">
-                <span>Tiểu sử</span>
-                <input value={sBio} onChange={(e) => setSBio(e.target.value)} />
+                <span>Liên kết ảnh</span>
+                <input type="url" placeholder="https://…" value={staffAvatar} onChange={(e) => setStaffAvatar(e.target.value)} />
               </label>
               {sError ? <div className="inline-error">{sError}</div> : null}
               <div className="modal-actions">

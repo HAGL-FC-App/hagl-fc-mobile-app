@@ -77,7 +77,6 @@ export interface AdminPlayer {
   height?: number | null;
   weight?: number | null;
   avatar?: string | null;
-  biography?: string | null;
   status: AdminPlayerStatus;
 }
 
@@ -87,7 +86,6 @@ export interface AdminStaff {
   fullName: string;
   role: string;
   avatar?: string | null;
-  biography?: string | null;
 }
 
 export interface AdminNewsCategory {
@@ -886,8 +884,14 @@ export const adminApi = {
   // --- News Management ---
   async listNews(): Promise<AdminNews[]> {
     if (!USE_MOCK) {
-      const items = await request<ApiNewsRecord[]>('/admin/news?page=1&limit=100');
-      return items.map(normalizeNews);
+      const articles = new Map<string, AdminNews>();
+      for (let page = 1; ; page++) {
+        const batch = await request<ApiNewsRecord[]>(`/admin/news?page=${page}&limit=100`);
+        const previousSize = articles.size;
+        for (const item of batch) articles.set(item.id, normalizeNews(item));
+        if (batch.length < 100 || articles.size === previousSize) break;
+      }
+      return [...articles.values()];
     }
     return readLocal(NEWS_KEY, initialNews);
   },
@@ -1026,7 +1030,6 @@ export const adminApi = {
       if (payload.weight != null && !Number.isNaN(Number(payload.weight)))
         body.weight = Number(payload.weight);
       if (payload.avatar?.trim()) body.avatar = payload.avatar.trim();
-      if (payload.biography?.trim()) body.biography = payload.biography.trim();
 
       const saved = await request<AdminPlayer>(
         payload.id ? `/admin/club/players/${payload.id}` : '/admin/club/players',
@@ -1075,7 +1078,6 @@ export const adminApi = {
         role: payload.role.trim(),
       };
       if (payload.avatar?.trim()) body.avatar = payload.avatar.trim();
-      if (payload.biography?.trim()) body.biography = payload.biography.trim();
 
       const saved = await request<AdminStaff>(
         payload.id ? `/admin/club/staff/${payload.id}` : '/admin/club/staff',

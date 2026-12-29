@@ -6,6 +6,10 @@ export class PrismaService
   extends PrismaClient
   implements OnModuleInit, OnModuleDestroy
 {
+  constructor() {
+    super({ omit: { player: { biography: true }, staff: { biography: true } } });
+  }
+
   async onModuleInit(): Promise<void> {
     await this.$connect();
   }

@@ -22,6 +22,7 @@ type PublicNews = {
   summary: string;
   content: string;
   sourceRef: string;
+  sourceUrl?: string;
 };
 
 const publicNewsInclude = {
@@ -69,12 +70,14 @@ export class NewsService {
         : {}),
     };
 
+    const offset = (page - 1) * limit;
+    if (offset >= 25) return [];
     const news = await this.prisma.news.findMany({
       where,
       include: publicNewsInclude,
-      orderBy: { publishedAt: 'desc' },
-      skip: (page - 1) * limit,
-      take: limit,
+      orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
+      skip: offset,
+      take: Math.min(limit, 25 - offset),
     });
 
     return news.map((item) => this.toPublicNews(item));
@@ -118,7 +121,7 @@ export class NewsService {
         sources: true,
         author: { select: { id: true, fullName: true } },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       skip: (page - 1) * limit,
       take: limit,
     });
@@ -176,6 +179,17 @@ export class NewsService {
   }
 
   async setPublished(id: string, published: boolean) {
+    if (published) {
+      const row = await this.prisma.news.findUnique({
+        where: { id },
+        select: { content: true },
+      });
+      if (!row) throw new NotFoundException('News article not found.');
+      if (!row.content.trim())
+        throw new BadRequestException(
+          'Hãy biên tập nội dung trước khi xuất bản tin tự động.',
+        );
+    }
     try {
       return await this.prisma.news.update({
         where: { id },
@@ -253,6 +267,7 @@ export class NewsService {
       thumbnail: news.thumbnail ?? '',
       summary: news.summary ?? '',
       content: news.content,
+      sourceUrl: news.sources[0]?.sourceUrl,
       sourceRef:
         news.sources[0]?.sourceName ?? news.sources[0]?.sourceUrl ?? '',
     };

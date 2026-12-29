@@ -50,10 +50,6 @@ export class CreatePlayerDto {
   avatar?: string;
 
   @IsOptional()
-  @IsString()
-  biography?: string;
-
-  @IsOptional()
   @IsEnum(PlayerStatus)
   status?: PlayerStatus;
 }
@@ -97,10 +93,6 @@ export class UpdatePlayerDto {
   @IsOptional()
   @IsUrl({ require_protocol: true })
   avatar?: string;
-
-  @IsOptional()
-  @IsString()
-  biography?: string;
 
   @IsOptional()
   @IsEnum(PlayerStatus)

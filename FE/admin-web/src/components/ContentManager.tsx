@@ -163,13 +163,14 @@ export function ContentManager({
     <section className="panel table-panel">
       <div className="table-toolbar">
         <div className="filter-tabs">
+          <button type="button" disabled={loading || !online} onClick={() => void onReload().catch(() => onToast('Không tải được tin mới.'))}>Làm mới</button>
           {(['ALL', 'DRAFT', 'PUBLISHED', 'UNPUBLISHED'] as const).map((status) => (
             <button
               key={status}
               className={statusFilter === status ? 'selected' : ''}
               onClick={() => setStatusFilter(status)}
             >
-              {status === 'ALL' ? 'Tất cả' : statusLabels[status]}
+              {status === 'ALL' ? 'Tất cả' : statusLabels[status]} {status === 'DRAFT' && `(${news.filter(n => n.status === 'DRAFT').length})`}
             </button>
           ))}
         </div>
@@ -211,6 +212,9 @@ export function ContentManager({
                   <td>
                     <strong>{item.title}</strong>
                     <small className="cell-sub">/{item.slug}</small>
+                    {item.sources?.filter(s => s.sourceUrl.startsWith('https://')).map(s => (
+                      <a key={s.sourceUrl} className="cell-sub" href={s.sourceUrl} target="_blank" rel="noreferrer">{s.sourceName} ↗</a>
+                    ))}
                   </td>
                   <td>{item.categoryName}</td>
                   <td>{item.authorName}</td>
@@ -288,6 +292,9 @@ export function ContentManager({
                 <X size={19} />
               </button>
             </header>
+            {editing?.sources?.filter(s => s.sourceUrl.startsWith('https://')).map(s => (
+              <a key={s.sourceUrl} className="button button-outline" href={s.sourceUrl} target="_blank" rel="noreferrer">Đọc nguồn {s.sourceName} ↗</a>
+            ))}
             <form className="form-content" onSubmit={(e) => void handleSubmit(e)}>
               <div className="form-grid">
                 <label className="form-field">

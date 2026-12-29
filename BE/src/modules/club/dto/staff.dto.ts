@@ -12,10 +12,6 @@ export class CreateStaffDto {
   @IsOptional()
   @IsUrl({ require_protocol: true })
   avatar?: string;
-
-  @IsOptional()
-  @IsString()
-  biography?: string;
 }
 
 export class UpdateStaffDto {
@@ -32,8 +28,4 @@ export class UpdateStaffDto {
   @IsOptional()
   @IsUrl({ require_protocol: true })
   avatar?: string;
-
-  @IsOptional()
-  @IsString()
-  biography?: string;
 }

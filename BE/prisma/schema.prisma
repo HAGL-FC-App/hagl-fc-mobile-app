@@ -264,6 +264,14 @@ model MatchEvent {
   @@map("match_events")
 }
 
+// Preserve receipt even when an editor discards an imported draft.
+model NewsReceipt {
+  key       String   @id
+  createdAt DateTime @default(now())
+
+  @@map("news_receipts")
+}
+
 model NewsCategory {
   id          String @id @default(cuid())
   name        String

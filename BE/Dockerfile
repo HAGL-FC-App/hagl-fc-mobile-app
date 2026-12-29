@@ -30,6 +30,8 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/package.json ./package.json
 
+COPY admin-web ./admin-web
+
 EXPOSE 8000
 
-CMD ["sh", "-ec", "npm run prisma:deploy; if [ \"$SEED_EMPTY_DB\" = true ]; then node prisma/seed.mjs --empty-only; fi; if [ \"$RENDER_SERVICE_ID\" = srv-dcmi4bei0phs738jk51g ]; then node prisma/import-vleague.mjs; fi; exec node dist/main.js"]
+CMD ["sh", "-ec", "npm run prisma:deploy; if [ \"$SEED_EMPTY_DB\" = true ]; then node prisma/seed.mjs --empty-only; fi; if [ \"$RENDER_SERVICE_ID\" = srv-dcmi4bei0phs738jk51g ]; then node prisma/import-vleague.mjs; node prisma/publish-news.mjs; fi; exec node dist/main.js"]

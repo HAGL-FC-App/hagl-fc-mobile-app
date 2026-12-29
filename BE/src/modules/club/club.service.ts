@@ -33,7 +33,6 @@ const publicPlayerSelect = {
   height: true,
   weight: true,
   avatar: true,
-  biography: true,
   status: true,
 } satisfies Prisma.PlayerSelect;
 
@@ -134,7 +133,7 @@ export class ClubService {
   async listAdminPlayers() {
     const teamId = await this.getPrimaryTeamId();
     return this.prisma.player.findMany({
-      where: { teamId },
+      where: { teamId, status: { not: PlayerStatus.RETIRED } },
       orderBy: [{ shirtNumber: 'asc' }, { fullName: 'asc' }],
     });
   }
@@ -375,6 +374,7 @@ export class ClubService {
       where: {
         teamId,
         shirtNumber,
+        status: { not: PlayerStatus.RETIRED },
         ...(excludeId ? { id: { not: excludeId } } : {}),
       },
       select: { id: true },
