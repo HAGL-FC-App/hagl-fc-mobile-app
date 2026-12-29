@@ -2,22 +2,22 @@
   "expo": {
     "name": "HAGL Fan Club",
     "slug": "hagl-fan-club",
-    "version": "1.2.0",
+    "version": "1.2.1",
+    "icon": "./src/assets/logos/hagl.png",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "splash": {
-      "backgroundColor": "#0F2557"
+      "image": "./src/assets/logos/hagl.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
     },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.haglfc.fanclub"
     },
     "android": {
-      "versionCode": 3,
-      "package": "com.haglfc.fanclub",
-      "adaptiveIcon": {
-        "backgroundColor": "#F59E0B"
-      }
+      "versionCode": 4,
+      "package": "com.haglfc.fanclub"
     },
     "plugins": [
       "expo-font",

@@ -1,3 +1,4 @@
+import { TeamCrest } from './TeamCrest';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ChevronLeft, User as UserIcon } from 'lucide-react-native';
@@ -30,7 +31,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
           </TouchableOpacity>
         ) : null}
         <View style={styles.crestBadge}>
-          <Text style={styles.crestText}>HAGL</Text>
+          <TeamCrest />
         </View>
         <View style={{ flexShrink: 1 }}>
           {!canGoBack && subtitle ? (
@@ -91,6 +92,7 @@ const styles = StyleSheet.create({
     marginLeft: -4,
   },
   crestBadge: {
+    overflow: 'hidden',
     width: 32,
     height: 32,
     borderRadius: 16,
@@ -99,11 +101,6 @@ const styles = StyleSheet.create({
     borderColor: COLORS.secondary,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  crestText: {
-    fontSize: 8,
-    fontWeight: '800',
-    color: COLORS.secondary,
   },
   eyebrow: {
     fontSize: 10,

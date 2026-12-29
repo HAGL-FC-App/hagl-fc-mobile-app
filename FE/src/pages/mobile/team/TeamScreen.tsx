@@ -1,3 +1,4 @@
+import { TeamCrest } from '../../../components/mobile/TeamCrest';
 import { useLeagueSeason } from '../../../hooks/useLeagueSeason';
 import React, { useState } from 'react';
 import {
@@ -74,7 +75,7 @@ export const TeamScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       <View style={styles.clubCard}>
         <View style={styles.clubTop}>
           <View style={styles.clubCrest}>
-            <Text style={styles.clubCrestText}>HAGL</Text>
+            <TeamCrest />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.clubSeason}>
@@ -249,6 +250,7 @@ const styles = StyleSheet.create({
   },
   clubTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   clubCrest: {
+    overflow: 'hidden',
     width: 54,
     height: 54,
     borderRadius: 16,
@@ -258,7 +260,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  clubCrestText: { fontSize: 12, fontWeight: '800', color: COLORS.secondary },
   clubSeason: { fontSize: 10, fontWeight: '800', color: COLORS.primaryDark, marginBottom: 2 },
   stadiumStrip: {
     flexDirection: 'row',

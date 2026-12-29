@@ -1,3 +1,4 @@
+import { TeamCrest } from '../../../components/mobile/TeamCrest';
 import React, { useState } from 'react';
 import {
   Image,
@@ -26,17 +27,6 @@ import { useAuth } from '../../../hooks/useAuth';
 import { COLORS, RADIUS, SPACING } from '../../../styles/variables';
 import { TYPOGRAPHY } from '../../../styles/typography';
 import { formatDateTime } from '../../../utils/formatDate';
-
-function getTeamMark(name: string) {
-  if (/hoàng anh gia lai/i.test(name)) return 'HAGL';
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 3)
-    .map((word) => word[0])
-    .join('')
-    .toUpperCase();
-}
 
 export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { user } = useAuth();
@@ -87,7 +77,7 @@ export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         <View style={styles.greetingRow}>
           <View style={styles.greetingLeft}>
             <View style={styles.smallCrest}>
-              <Text style={styles.smallCrestText}>HAGL</Text>
+              <TeamCrest />
             </View>
             <View>
               <Text style={TYPOGRAPHY.caption}>Hoàng Anh Gia Lai FC</Text>
@@ -213,7 +203,7 @@ export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             <View style={styles.heroTeamsRow}>
               <View style={styles.heroTeamCol}>
                 <View style={styles.heroCrest}>
-                  <Text style={styles.heroCrestText}>{getTeamMark(heroMatch.homeTeam)}</Text>
+                  <TeamCrest name={heroMatch.homeTeam} url={heroMatch.homeTeamLogo} textStyle={styles.heroCrestText} />
                 </View>
                 <Text style={styles.heroTeamName} numberOfLines={2}>
                   {heroMatch.homeTeam}
@@ -243,9 +233,7 @@ export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
               <View style={styles.heroTeamCol}>
                 <View style={[styles.heroCrest, styles.awayCrest]}>
-                  <Text style={[styles.heroCrestText, { color: COLORS.textSecondary }]}>
-                    {getTeamMark(heroMatch.awayTeam)}
-                  </Text>
+                  <TeamCrest name={heroMatch.awayTeam} url={heroMatch.awayTeamLogo} textStyle={[styles.heroCrestText, { color: COLORS.textSecondary }]} />
                 </View>
                 <Text style={styles.heroTeamName} numberOfLines={2}>
                   {heroMatch.awayTeam}
@@ -449,6 +437,7 @@ const styles = StyleSheet.create({
   },
   greetingLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   smallCrest: {
+    overflow: 'hidden',
     width: 40,
     height: 40,
     borderRadius: 20,
@@ -458,7 +447,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  smallCrestText: { fontSize: 10, fontWeight: '800', color: COLORS.secondary },
   notifCircle: {
     width: 38,
     height: 38,
@@ -558,6 +546,7 @@ const styles = StyleSheet.create({
   },
   heroTeamCol: { flex: 1, alignItems: 'center', gap: 4 },
   heroCrest: {
+    overflow: 'hidden',
     width: 52,
     height: 52,
     borderRadius: 26,

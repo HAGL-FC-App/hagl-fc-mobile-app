@@ -407,7 +407,7 @@ export const AccountScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.versionText}>HAGL FAN CLUB V1.0.0 • Trái tim Pleiku</Text>
+            <Text style={styles.versionText}>HAGL FAN CLUB V1.2.1 • Trái tim Pleiku</Text>
           </>
         ) : (
           <View style={styles.card}>

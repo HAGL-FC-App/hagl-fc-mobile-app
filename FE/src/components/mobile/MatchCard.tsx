@@ -1,3 +1,4 @@
+import { TeamCrest } from './TeamCrest';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Bell, Calendar, ChevronRight, MapPin, PlayCircle, Ticket, Trophy } from 'lucide-react-native';
@@ -5,17 +6,6 @@ import { Match } from '../../types/models';
 import { COLORS, RADIUS, SPACING } from '../../styles/variables';
 import { TYPOGRAPHY } from '../../styles/typography';
 import { formatDateTime } from '../../utils/formatDate';
-
-function getTeamMark(name: string) {
-  if (/hoàng anh gia lai/i.test(name)) return 'HAGL';
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 3)
-    .map((word) => word[0])
-    .join('')
-    .toUpperCase();
-}
 
 interface MatchCardProps {
   match: Match;
@@ -56,7 +46,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({
         <View style={styles.teamsRow}>
           <View style={styles.teamCol}>
             <View style={styles.crestDark}>
-              <Text style={styles.crestDarkText}>{getTeamMark(match.homeTeam)}</Text>
+              <TeamCrest name={match.homeTeam} url={match.homeTeamLogo} textStyle={styles.crestDarkText} />
             </View>
             <Text style={styles.liveTeamName} numberOfLines={2}>
               {match.homeTeam}
@@ -75,9 +65,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({
 
           <View style={styles.teamCol}>
             <View style={[styles.crestDark, { borderColor: COLORS.primary }]}>
-              <Text style={[styles.crestDarkText, { color: COLORS.primary }]}>
-                {getTeamMark(match.awayTeam)}
-              </Text>
+              <TeamCrest name={match.awayTeam} url={match.awayTeamLogo} textStyle={[styles.crestDarkText, { color: COLORS.primary }]} />
             </View>
             <Text style={[styles.liveTeamName, { color: COLORS.primary }]} numberOfLines={2}>
               {match.awayTeam}
@@ -154,7 +142,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({
       <View style={styles.teamsRow}>
         <View style={styles.teamCol}>
           <View style={styles.crestLight}>
-            <Text style={styles.crestLightText}>{getTeamMark(match.homeTeam)}</Text>
+            <TeamCrest name={match.homeTeam} url={match.homeTeamLogo} textStyle={styles.crestLightText} />
           </View>
           <Text style={styles.teamName} numberOfLines={2}>
             {match.homeTeam}
@@ -188,9 +176,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({
 
         <View style={styles.teamCol}>
           <View style={[styles.crestLight, styles.awayCrestLight]}>
-            <Text style={[styles.crestLightText, { color: COLORS.textSecondary }]}>
-              {getTeamMark(match.awayTeam)}
-            </Text>
+            <TeamCrest name={match.awayTeam} url={match.awayTeamLogo} textStyle={[styles.crestLightText, { color: COLORS.textSecondary }]} />
           </View>
           <Text style={styles.teamName} numberOfLines={2}>
             {match.awayTeam}
@@ -260,6 +246,7 @@ const styles = StyleSheet.create({
   },
   livePillText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   crestDark: {
+    overflow: 'hidden',
     width: 48,
     height: 48,
     borderRadius: 14,
@@ -357,6 +344,7 @@ const styles = StyleSheet.create({
   },
   teamCol: { flex: 1, alignItems: 'center', gap: 5 },
   crestLight: {
+    overflow: 'hidden',
     width: 46,
     height: 46,
     borderRadius: 23,

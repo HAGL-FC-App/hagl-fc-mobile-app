@@ -1,3 +1,4 @@
+import { TeamCrest } from '../../../components/mobile/TeamCrest';
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AlertTriangle, Bell, MapPin, Radio, Ticket, Trophy } from 'lucide-react-native';
@@ -33,17 +34,6 @@ function getEventLabel(event: MatchEvent) {
     VAR: 'VAR',
   };
   return labels[event.type];
-}
-
-function getTeamMark(name: string) {
-  if (/hoàng anh gia lai/i.test(name)) return 'HAGL';
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 3)
-    .map((word) => word[0])
-    .join('')
-    .toUpperCase();
 }
 
 function isStale(lastUpdatedAt?: string) {
@@ -222,7 +212,7 @@ export const MatchDetailScreen: React.FC<{ route: any; navigation: any }> = ({
             <View style={styles.teamRow}>
               <View style={styles.teamBlock}>
                 <View style={styles.crest}>
-                  <Text style={styles.crestText}>{getTeamMark(match.homeTeam)}</Text>
+                  <TeamCrest name={match.homeTeam} url={match.homeTeamLogo} textStyle={styles.crestText} />
                 </View>
                 <Text style={[TYPOGRAPHY.h3, styles.teamName]} numberOfLines={2}>
                   {match.homeTeam}
@@ -250,7 +240,7 @@ export const MatchDetailScreen: React.FC<{ route: any; navigation: any }> = ({
 
               <View style={styles.teamBlock}>
                 <View style={[styles.crest, styles.awayCrest]}>
-                  <Text style={styles.crestText}>{getTeamMark(match.awayTeam)}</Text>
+                  <TeamCrest name={match.awayTeam} url={match.awayTeamLogo} textStyle={styles.crestText} />
                 </View>
                 <Text style={[TYPOGRAPHY.h3, styles.teamName]} numberOfLines={2}>
                   {match.awayTeam}
@@ -656,6 +646,7 @@ const styles = StyleSheet.create({
   },
   teamBlock: { flex: 1, alignItems: 'center', gap: 4 },
   crest: {
+    overflow: 'hidden',
     width: 50,
     height: 50,
     borderRadius: 14,
