@@ -1,3 +1,4 @@
+import clubCrest from '../../src/assets/logos/hagl.png';
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
@@ -120,8 +121,12 @@ const eventNames: Record<AdminMatchEvent['type'], string> = {
   VAR: 'VAR',
 };
 
+function ClubCrest() {
+  return <img className="club-crest-image" src={clubCrest} alt="HAGL" />;
+}
+
 function getTeamMark(name: string) {
-  if (/hoàng anh gia lai/i.test(name)) return 'HAGL';
+  if (/\bHAGL\b|Hoàng Anh Gia Lai|Hoang Anh Gia Lai/i.test(name)) return <ClubCrest />;
   return name
     .split(/\s+/)
     .filter(Boolean)
@@ -762,6 +767,7 @@ export function AdminApp() {
               <strong style={{ color: '#F59E0B', fontSize: 12 }}>HAGL FAN CLUB</strong>
               <h2 style={{ marginTop: 4 }}>Đăng nhập Admin Portal</h2>
             </div>
+            <div className="brand-crest"><ClubCrest /></div>
           </header>
           <form className="form-content" onSubmit={(e) => void handleAdminLogin(e)}>
             <Field label="Email quản trị" required>
@@ -795,7 +801,7 @@ export function AdminApp() {
       {mobileMenuOpen ? <button className="mobile-backdrop" onClick={() => setMobileMenuOpen(false)} /> : null}
       <aside className={`sidebar${mobileMenuOpen ? ' sidebar-open' : ''}`}>
         <div className="brand">
-          <div className="brand-crest">HAGL</div>
+          <div className="brand-crest"><ClubCrest /></div>
           <div>
             <strong>HAGL FAN CLUB</strong>
             <span>ADMIN PORTAL</span>
