@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, ScrollView, StyleSheet, Text } from 'react-native';
+import { Image, Linking, ScrollView, StyleSheet, Text } from 'react-native';
 import { MobileStackLayout } from '../../../layouts/MobileStackLayout';
 import { NewsItem } from '../../../types/models';
 import { COLORS, RADIUS, SPACING } from '../../../styles/variables';
@@ -23,6 +23,12 @@ export const NewsDetailScreen: React.FC<{ route: any; navigation: any }> = ({
         <Text style={[TYPOGRAPHY.body, { marginTop: SPACING.md, lineHeight: 22 }]}>
           {news.content}
         </Text>
+        {news.sourceUrl?.startsWith('https://') && (
+          <Text accessibilityRole="link" style={[TYPOGRAPHY.body, { marginTop: SPACING.md, color: COLORS.primaryDark }]}
+            onPress={() => Linking.openURL(news.sourceUrl!)}>
+            Xem nguồn • {news.sourceRef} ↗
+          </Text>
+        )}
       </ScrollView>
     </MobileStackLayout>
   );

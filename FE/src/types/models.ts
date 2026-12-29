@@ -85,7 +85,6 @@ export interface Player {
   weight?: string;
   preferredFoot?: string;
   avatar: string;
-  biography: string;
   isCaptain?: boolean;
   mvpVotes?: number;
   statistics?: {
@@ -102,7 +101,6 @@ export interface StaffMember {
   fullName: string;
   role: string;
   avatar?: string;
-  biography?: string;
 }
 
 export interface CompetitionSummary {
@@ -251,6 +249,7 @@ export interface NewsItem {
   summary: string;
   content: string;
   sourceRef: string;
+  sourceUrl?: string;
 }
 
 export interface AppNotification {

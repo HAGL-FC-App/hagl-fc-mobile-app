@@ -68,6 +68,7 @@ interface ApiMatch {
 }
 
 interface ApiNews {
+  sourceUrl?: string;
   id: string;
   title: string;
   slug?: string;
@@ -251,6 +252,7 @@ export function normalizeNews(item: ApiNews): NewsItem {
     summary: item.summary ?? '',
     content: item.content ?? '',
     sourceRef: item.sourceRef ?? '',
+    sourceUrl: item.sourceUrl,
   };
 }
 
@@ -395,8 +397,14 @@ export const matchService = {
 
   async getNews(): Promise<NewsItem[]> {
     if (!API_CONFIG.useMock) {
-      const news = await apiRequest<ApiNews[]>('/news?page=1&limit=20');
-      return (news ?? []).map(normalizeNews);
+      const articles = new Map<string, NewsItem>();
+      for (let page = 1; ; page++) {
+        const batch = await apiRequest<ApiNews[]>(`/news?page=${page}&limit=100`);
+        const previousSize = articles.size;
+        for (const item of batch) articles.set(item.id, normalizeNews(item));
+        if (batch.length < 100 || articles.size === previousSize) break;
+      }
+      return [...articles.values()];
     }
     await delay(300);
     return MOCK_NEWS;

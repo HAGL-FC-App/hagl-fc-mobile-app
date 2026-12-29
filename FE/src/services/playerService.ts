@@ -22,7 +22,6 @@ interface ApiPlayer {
   height?: number | string | null;
   weight?: number | string | null;
   avatar?: string | null;
-  biography?: string | null;
   status?: Player['status'];
 }
 
@@ -31,7 +30,6 @@ interface ApiStaff {
   fullName: string;
   role: string;
   avatar?: string | null;
-  biography?: string | null;
 }
 
 const MOCK_STAFF: StaffMember[] = [
@@ -39,13 +37,11 @@ const MOCK_STAFF: StaffMember[] = [
     id: 'st-1',
     fullName: 'Lê Quang Trãi',
     role: 'Huấn luyện viên trưởng',
-    biography: 'HLV trưởng CLB Hoàng Anh Gia Lai tại LPBank V.League 1.',
   },
   {
     id: 'st-2',
     fullName: 'Vũ Tiến Thành',
     role: 'Giám đốc Kỹ thuật',
-    biography: 'Giám đốc Kỹ thuật phụ trách định hướng chuyên môn và Học viện HAGL.',
   },
 ];
 
@@ -81,7 +77,6 @@ function normalizePlayer(raw: ApiPlayer): Player {
           : raw.weight
         : undefined,
     avatar: raw.avatar?.trim() || '',
-    biography: raw.biography ?? '',
     status: raw.status ?? 'ACTIVE',
   };
 }
@@ -92,7 +87,6 @@ function normalizeStaff(raw: ApiStaff): StaffMember {
     fullName: raw.fullName,
     role: raw.role,
     avatar: raw.avatar ?? undefined,
-    biography: raw.biography ?? undefined,
   };
 }
 

@@ -170,9 +170,6 @@ export const TeamScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                 <Text style={[TYPOGRAPHY.caption, { color: COLORS.primaryDark, fontWeight: '700' }]}>
                   {member.role}
                 </Text>
-                {member.biography ? (
-                  <Text style={[TYPOGRAPHY.caption, { marginTop: 4 }]}>{member.biography}</Text>
-                ) : null}
               </View>
             </View>
           ))}

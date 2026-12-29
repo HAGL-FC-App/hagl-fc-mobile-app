@@ -44,6 +44,7 @@ export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const matchesQuery = useMatches();
   const storiesQuery = useStories();
   const newsQuery = useNews();
+  const [newsLimit, setNewsLimit] = useState(10);
   const [cheers, setCheers] = useState(12480);
   const [cheered, setCheered] = useState(false);
 
@@ -352,7 +353,7 @@ export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             onAction={() => newsQuery.refetch()}
           />
         ) : newsList.length ? (
-          newsList.map((item, idx) => (
+          newsList.slice(0, newsLimit).map((item, idx) => (
             <TouchableOpacity
               key={item.id}
               style={styles.newsCard}
@@ -398,6 +399,14 @@ export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             title="Chưa có tin tức mới"
             description="Bài viết mới nhất của CLB sẽ được cập nhật tại đây."
           />
+        )}
+
+        {newsList.length > newsLimit && (
+          <TouchableOpacity onPress={() => setNewsLimit(n => n + 10)} style={{ padding: SPACING.md }}>
+            <Text style={{ textAlign: 'center', color: COLORS.primaryDark, fontWeight: '700' }}>
+              Xem thêm tin ({newsList.length - newsLimit} bài)
+            </Text>
+          </TouchableOpacity>
         )}
 
         {/* Widget Tiep lua Pho Nui theo Page 7 mockup */}

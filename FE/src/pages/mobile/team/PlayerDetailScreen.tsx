@@ -234,17 +234,6 @@ export const PlayerDetailScreen: React.FC<{ route: any; navigation: any }> = ({
             ) : null}
           </View>
 
-          {/* Gioi thieu ngan */}
-          <View style={styles.sectionTitleRow}>
-            <View style={styles.goldBar} />
-            <Text style={TYPOGRAPHY.h3}>Giới thiệu ngắn</Text>
-          </View>
-          <View style={styles.card}>
-            <Text style={[TYPOGRAPHY.body, { lineHeight: 22, color: COLORS.textSecondary }]}>
-              {player.biography}
-            </Text>
-          </View>
-
           <Button
             title={
               hasVotedMvp
