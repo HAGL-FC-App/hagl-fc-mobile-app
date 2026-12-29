@@ -194,6 +194,7 @@ export class MatchesService {
           competitionId: dto.competitionId,
           homeTeamId: dto.homeTeamId,
           awayTeamId: dto.awayTeamId,
+          matchday: dto.matchday,
           kickoffAt: new Date(dto.kickoffAt),
           ...(dto.venue !== undefined ? { venue: dto.venue } : {}),
           ...(dto.status ? { status: dto.status } : {}),
@@ -224,12 +225,13 @@ export class MatchesService {
       );
     }
     const resultChanged =
-      dto.status !== undefined ||
-      dto.homeScore !== undefined ||
-      dto.awayScore !== undefined ||
-      dto.homeTeamId !== undefined ||
-      dto.awayTeamId !== undefined ||
-      dto.competitionId !== undefined;
+      (dto.status !== undefined && dto.status !== existing.status) ||
+      (dto.homeScore !== undefined && dto.homeScore !== existing.homeScore) ||
+      (dto.awayScore !== undefined && dto.awayScore !== existing.awayScore) ||
+      homeTeamId !== existing.homeTeamId ||
+      awayTeamId !== existing.awayTeamId ||
+      (dto.competitionId !== undefined &&
+        dto.competitionId !== existing.competitionId);
     try {
       const { kickoffAt, ...data } = dto;
       return await this.prisma.match.update({

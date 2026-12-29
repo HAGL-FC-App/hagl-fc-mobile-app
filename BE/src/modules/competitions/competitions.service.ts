@@ -1,3 +1,4 @@
+import { rankLeague } from './league-ranking.js';
 import {
   ConflictException,
   Injectable,
@@ -15,6 +16,10 @@ import { CreateTeamDto, UpdateTeamDto } from './dto/team.dto.js';
 const competitionWithMatches = {
   matches: {
     include: {
+      events: {
+        where: { eventType: { in: ['YELLOW_CARD', 'RED_CARD'] } },
+        select: { teamId: true, eventType: true, playerId: true },
+      },
       homeTeam: {
         select: {
           id: true,
@@ -126,6 +131,7 @@ export class CompetitionsService {
     const primaryClub = await this.getPrimaryClub();
     const teams = new Map<string, StandingsTeam>();
 
+    const confirmed: typeof competition.matches = [];
     for (const match of competition.matches) {
       this.addTeam(teams, match.homeTeam);
       this.addTeam(teams, match.awayTeam);
@@ -137,6 +143,7 @@ export class CompetitionsService {
         continue;
       }
 
+      confirmed.push(match);
       const home = teams.get(match.homeTeamId)!;
       const away = teams.get(match.awayTeamId)!;
       home.played += 1;
@@ -163,20 +170,11 @@ export class CompetitionsService {
     }
 
     this.addTeam(teams, primaryClub);
-    const standings = [...teams.values()]
-      .map((team) => ({
-        ...team,
-        goalDifference: team.goalsFor - team.goalsAgainst,
-      }))
-      .sort(
-        (a, b) =>
-          b.points - a.points ||
-          b.goalDifference - a.goalDifference ||
-          b.goalsFor - a.goalsFor ||
-          a.name.localeCompare(b.name) ||
-          a.id.localeCompare(b.id),
-      )
-      .map((team, index) => ({ rank: index + 1, ...team }));
+    const standings = rankLeague(
+      [...teams.values()],
+      confirmed,
+      confirmed.length === competition.matches.length,
+    );
 
     return {
       competition: this.toCompetitionSummary(competition),

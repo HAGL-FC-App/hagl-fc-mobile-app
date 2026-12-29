@@ -5,6 +5,8 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  Matches,
+  Max,
   Min,
   MinLength,
 } from 'class-validator';
@@ -22,8 +24,17 @@ export class CreateMatchDto {
   @MinLength(1)
   awayTeamId!: string;
 
-  @IsDateString()
+  @IsDateString({ strict: true })
+  @Matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/, {
+    message: 'kickoffAt requires a full date and kickoff time.',
+  })
   kickoffAt!: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  matchday?: number | null;
 
   @IsOptional()
   @IsString()
@@ -61,8 +72,17 @@ export class UpdateMatchDto {
   awayTeamId?: string;
 
   @IsOptional()
-  @IsDateString()
+  @IsDateString({ strict: true })
+  @Matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/, {
+    message: 'kickoffAt requires a full date and kickoff time.',
+  })
   kickoffAt?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  matchday?: number | null;
 
   @IsOptional()
   @IsString()

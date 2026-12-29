@@ -172,6 +172,7 @@ model Match {
   competitionId     String
   homeTeamId        String
   awayTeamId        String
+  matchday          Int?
   kickoffAt         DateTime
   venue             String?
   status            MatchStatus   @default(SCHEDULED)
