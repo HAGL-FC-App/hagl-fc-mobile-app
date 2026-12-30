@@ -2,13 +2,41 @@
 
 Ứng dụng di động dành cho cổ động viên CLB Bóng đá Hoàng Anh Gia Lai (HAGL FC), đi kèm hệ thống quản trị Admin Web Portal và REST API Backend.
 
-## Bản thử Android 1.0.0
+## Android 1.2.1 · Bản thử trên nhánh Dung
 
-[Hướng dẫn cài đặt, kiểm thử và bàn giao](docs/android-pilot.md) · [Các bản build](https://github.com/HAGL-FC-App/hagl-fc-mobile-app/actions/workflows/android-pilot.yml) · [API Render](https://hagl-fc-api-2w22.onrender.com/api/v1/home) · [Sentry Dashboard](https://chien-1q.sentry.io/)
+[Tải bản 1.2.1 trên GitHub Actions](https://github.com/HAGL-FC-App/hagl-fc-mobile-app/actions/runs/52584109105) · [Admin Web](https://hagl-fc-api-2w22.onrender.com/admin/) · [API Render](https://hagl-fc-api-2w22.onrender.com/api/v1/home)
 
-Bản thử dùng dữ liệu minh họa và chỉ nhận đơn COD mô phỏng. Không giao hàng hay thu tiền. Phục hồi mật khẩu cần cấu hình SMTP, URL đặt lại và bật EXPO_PUBLIC_PASSWORD_RESET khi build. Xem [khai báo hỗ trợ AI](AI_ASSISTANCE.md) cho thay đổi trên nhánh Dung.
+### Không cài APK mới thì có thấy dữ liệu mới không?
 
-Đường dẫn file apk cho người dùng thử ứng dụng: [APK](https://drive.google.com/file/d/1R7rqHH7slxuB-7fYoR9huZwbFlYhf1Hw/view?usp=sharing)
+**Có, nếu APK đang dùng kết nối cùng API Render.** Khi có mạng và ứng dụng tải lại dữ liệu, bạn sẽ thấy các thay đổi ở những mục phiên bản đó đã hỗ trợ, gồm tin đã xuất bản, lịch thi đấu, tỷ số, hồ sơ cầu thủ và sản phẩm. Nếu màn hình vẫn hiện nội dung cũ, hãy đóng hẳn ứng dụng rồi mở lại. Các bản dùng dữ liệu mẫu cục bộ hoặc máy chủ khác sẽ không nhận cập nhật từ Render.
+
+| Bản Android đang dùng | Tin tức trên trang chủ | Giao diện và tính năng |
+| --- | --- | --- |
+| 1.0.0 và 1.1.0 | Tối đa 20 tin mới nhất, dù máy chủ có 25 tin | Vẫn dùng giao diện của bản đã cài |
+| 1.2.0 | Xem tối đa 25 tin bằng nút **Xem thêm tin** | Có liên kết đến bài gốc khi có nguồn, đã bỏ mục tiểu sử cầu thủ |
+| 1.2.1 | Giữ cách xem tin của 1.2.0 | Thêm biểu tượng ứng dụng, màn hình khởi động và huy hiệu HAGL chính thức |
+
+### Điểm mới khi nâng cấp
+
+- **1.2.1** dùng [logo gốc từ website CLB HAGL](https://haglfc.vn/images/logo/hagl.png) trên trang chủ, đầu trang, màn hình đội bóng, thẻ và chi tiết trận đấu. Logo HAGL được đóng gói trong APK. Với các đội khác, ứng dụng hiển thị logo từ API nếu có và dùng chữ viết tắt khi ảnh không tải được.
+- **1.2.0** hiển thị 10 tin đầu tiên và cho xem thêm từng nhóm tối đa 10 bài. Nút **Xem nguồn** mở bài viết gốc. Mục tiểu sử đã được gỡ khỏi giao diện cầu thủ.
+- **1.1.0** cập nhật cách hiển thị mùa giải, vòng đấu và đội hình riêng của hai đội, đồng thời bổ sung hình thay thế khi thiếu ảnh cầu thủ.
+
+### Dữ liệu trên Render và Admin Web
+
+- Tại thời điểm phát hành 1.2.1, ứng dụng có 25 tin kèm ảnh, 47 trận đấu và 27 hồ sơ cầu thủ. Hai cầu thủ số 1 và 39 đã được bổ sung quốc tịch Việt Nam.
+- [Tác vụ thu tin](https://github.com/HAGL-FC-App/hagl-fc-mobile-app/actions/workflows/news-review.yml) chạy theo lịch 6 giờ một lần. Tin mới vào Admin Web dưới dạng bản nháp. Chỉ các bài đã được quản trị viên xuất bản mới hiện trong ứng dụng, tối đa 25 bài mới nhất.
+- Quản trị viên có thể bổ sung quốc tịch, ngày sinh, chiều cao, cân nặng và ảnh cầu thủ trong Admin Web. Tài khoản và đơn hàng hiện có được giữ nguyên khi cập nhật dữ liệu.
+
+### Cài APK 1.2.1
+
+1. Đăng nhập GitHub và mở [lượt build 1.2.1](https://github.com/HAGL-FC-App/hagl-fc-mobile-app/actions/runs/52584109105) của commit `d277542`. Trong mục **Artifacts**, tải gói `HAGL-FC-d277542…` và giải nén để lấy `HAGL-FC.apk`.
+2. Nếu đã cài bản thử trước, hãy chắc chắn bạn nhớ thông tin đăng nhập rồi gỡ bản cũ. Mỗi bản thử dùng khóa ký riêng nên Android không cho cài đè. Gỡ ứng dụng sẽ xóa dữ liệu lưu cục bộ trên điện thoại.
+3. Cài `HAGL-FC.apk` và đăng nhập lại bằng tài khoản cũ để xem đơn hàng đã lưu trên Render.
+
+**Lưu ý cho bản thử.** Đơn COD chỉ dùng để mô phỏng. Không giao hàng hoặc thu tiền. Phục hồi mật khẩu cần cấu hình SMTP, URL đặt lại và bật `EXPO_PUBLIC_PASSWORD_RESET` khi build.
+
+[Liên kết APK cũ trên Drive](https://drive.google.com/file/d/1R7rqHH7slxuB-7fYoR9huZwbFlYhf1Hw/view?usp=sharing) · [Các bản build](https://github.com/HAGL-FC-App/hagl-fc-mobile-app/actions/workflows/android-pilot.yml) · [Hướng dẫn bàn giao](docs/android-pilot.md) · [Sentry Dashboard](https://chien-1q.sentry.io/) · [Khai báo hỗ trợ AI](AI_ASSISTANCE.md)
 
 ## Cấu trúc dự án
 
