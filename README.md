@@ -4,7 +4,9 @@
 
 ## Android 1.2.1 · Bản thử trên nhánh Dung
 
-[Tải bản 1.2.1 trên GitHub Actions](https://github.com/HAGL-FC-App/hagl-fc-mobile-app/actions/runs/52584109105) · [Admin Web](https://hagl-fc-api-2w22.onrender.com/admin/) · [API Render](https://hagl-fc-api-2w22.onrender.com/api/v1/home)
+**[Tải trực tiếp APK Android 1.2.1 (94,5 MB)](https://github.com/HAGL-FC-App/hagl-fc-mobile-app/releases/download/v1.2.1/HAGL-FC-1.2.1.apk)** — Không cần đăng nhập GitHub hay giải nén.
+
+[Ghi chú phát hành và mã SHA-256](https://github.com/HAGL-FC-App/hagl-fc-mobile-app/releases/tag/v1.2.1) · [Admin Web](https://hagl-fc-api-2w22.onrender.com/admin/) · [API Render](https://hagl-fc-api-2w22.onrender.com/api/v1/home)
 
 ### Không cài APK mới thì có thấy dữ liệu mới không?
 
@@ -30,9 +32,9 @@
 
 ### Cài APK 1.2.1
 
-1. Đăng nhập GitHub và mở [lượt build 1.2.1](https://github.com/HAGL-FC-App/hagl-fc-mobile-app/actions/runs/52584109105) của commit `d277542`. Trong mục **Artifacts**, tải gói `HAGL-FC-d277542…` và giải nén để lấy `HAGL-FC.apk`.
+1. Trên điện thoại Android, [tải HAGL-FC-1.2.1.apk](https://github.com/HAGL-FC-App/hagl-fc-mobile-app/releases/download/v1.2.1/HAGL-FC-1.2.1.apk).
 2. Nếu đã cài bản thử trước, hãy chắc chắn bạn nhớ thông tin đăng nhập rồi gỡ bản cũ. Mỗi bản thử dùng khóa ký riêng nên Android không cho cài đè. Gỡ ứng dụng sẽ xóa dữ liệu lưu cục bộ trên điện thoại.
-3. Cài `HAGL-FC.apk` và đăng nhập lại bằng tài khoản cũ để xem đơn hàng đã lưu trên Render.
+3. Mở `HAGL-FC-1.2.1.apk` trong thư mục tải xuống, chọn **Cài đặt** và đăng nhập lại bằng tài khoản cũ để xem đơn hàng đã lưu trên Render.
 
 **Lưu ý cho bản thử.** Đơn COD chỉ dùng để mô phỏng. Không giao hàng hoặc thu tiền. Phục hồi mật khẩu cần cấu hình SMTP, URL đặt lại và bật `EXPO_PUBLIC_PASSWORD_RESET` khi build.
 
